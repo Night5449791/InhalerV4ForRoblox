@@ -78,14 +78,13 @@ run(function()
 end)
 
 entitylib.targetCheck = function(entity)
-	if entity.TeamCheck then
-		return entity:TeamCheck()
-	end
+	if entity.TeamCheck then return entity:TeamCheck() end
+	local player = entity.Player
 	if entity.NPC then return true end
-	if table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) then return false end
-	if not select(2, whitelist:get(entity.Player)) then return false end
+	if table.find(vape.Categories.Friends.ListEnabled, player.Name) then return false end
+	if not select(2, whitelist:get(player)) then return false end
 
-	local team, targetTeam = lplr.Team, entity.Player.Team
+	local team, targetTeam = lplr.Team, player.Team
 	if not team or not targetTeam then return true end
 	return team ~= targetTeam
 end
@@ -93,10 +92,13 @@ end
 entitylib.getEntityColor = function(entity)
 	entity = entity.Player
 	if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
-	if table.find(vape.Categories.Friends.ListEnabled, entity.Name) then
-		return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+	local friends = vape.Categories.Friends
+	if table.find(friends.ListEnabled, entity.Name) then
+		local friendColor = friends.Options['Friends color']
+		return Color3.fromHSV(friendColor.Hue, friendColor.Sat, friendColor.Value)
 	end
-	return tostring(entity.TeamColor) ~= 'White' and entity.TeamColor.Color or nil
+	local teamColor = entity.TeamColor
+	return tostring(teamColor) ~= 'White' and teamColor.Color or nil
 end
 
 entitylib.start()

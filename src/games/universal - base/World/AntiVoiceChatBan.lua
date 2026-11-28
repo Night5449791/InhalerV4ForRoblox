@@ -152,7 +152,10 @@ local function hideMicButton()
 	for _, object in micToggle:QueryDescendants('GuiObject') do
 		local property = transparencyOf(object)
 		if property then
-			hidden[object] = {property = property, value = object[property]}
+			hidden[object] = {
+				property = property,
+				value = object[property]
+			}
 			object[property] = 1
 		end
 	end

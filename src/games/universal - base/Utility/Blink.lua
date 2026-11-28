@@ -65,11 +65,12 @@ local function updateBoxes()
 
 	local character = entitylib.character.Character
 	for _, part in character:GetChildren() do
-		if part:IsA('BasePart') and whitelist[part.Name] then
-			local box = boxes[part.Name]
+		local partName = part.Name
+		if part:IsA('BasePart') and whitelist[partName] then
+			local box = boxes[partName]
 			if not box then
-				box = Instance.new(part.Name == 'Head' and 'SphereHandleAdornment' or 'BoxHandleAdornment')
-				if part.Name == 'Head' then
+				box = Instance.new(partName == 'Head' and 'SphereHandleAdornment' or 'BoxHandleAdornment')
+				if partName == 'Head' then
 					box.Radius = 0.75
 				else
 					box.Size = part.Size
@@ -80,7 +81,7 @@ local function updateBoxes()
 				box.ZIndex = 10
 				box.Transparency = 0.5
 				box.Parent = Folder
-				boxes[part.Name] = box
+				boxes[partName] = box
 			end
 
 			box.CFrame = part.CFrame
@@ -102,11 +103,12 @@ Blink = vape.Categories.Utility:CreateModule({
 			end))
 
 			repeat
+				local clock = os.clock()
 				local physicsrate, senderrate = '0', Type.Value == 'All' and '-1' or '60'
-				if AutoSend.Enabled and (os.clock() - timetaken) > AutoSendLength.Value then
+				if AutoSend.Enabled and (clock - timetaken) > AutoSendLength.Value then
 					updateBoxes()
 					physicsrate, senderrate = '38760', '60'
-					timetaken = os.clock()
+					timetaken = clock
 				end
 
 				if physicsrate ~= oldphys or senderrate ~= oldsend then
@@ -140,6 +142,7 @@ Fake = Blink:CreateToggle({
 		if callback then
 			updateBoxes()
 			Fake.Connection = entitylib.Events.LocalAdded:Connect(updateBoxes)
+			vape:Clean(Fake.Connection)
 		else
 			if Fake.Connection then
 				Fake.Connection:Disconnect()

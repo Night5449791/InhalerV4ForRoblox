@@ -29,8 +29,9 @@ LongGrab = vape.Categories.Blatant:CreateModule({
 						Range = range.Value
 					})
 
-					if target and target.RootPart then
-						grabPart(target.RootPart)
+					local root = target and target.RootPart
+					if root then
+						grabPart(root)
 					end
 				end
 

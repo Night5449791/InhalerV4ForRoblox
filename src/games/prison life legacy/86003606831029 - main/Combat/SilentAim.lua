@@ -50,14 +50,16 @@ local function buildHit(gun)
 
 	local data = getGunData(gun)
 	local limit = data and data.Range or 800
-	local target, targetPart = getTarget(head.Position, limit)
+	local headPos = head.Position
+	local target, targetPart = getTarget(headPos, limit)
 	if not target or not targetPart then return end
 
+	local targetPos = targetPart.Position
 	return {{
 		Hit = target.Character,
-		Distance = (targetPart.Position - muzzle.Position).Magnitude,
-		Cframe = CFrame.new(targetPart.Position, head.Position),
-		RayObject = Ray.new(head.Position, (targetPart.Position - head.Position).Unit * limit)
+		Distance = (targetPos - muzzle.Position).Magnitude,
+		Cframe = CFrame.new(targetPos, headPos),
+		RayObject = Ray.new(headPos, (targetPos - headPos).Unit * limit)
 	}}
 end
 
@@ -73,12 +75,14 @@ SilentAim = vape.Categories.Combat:CreateModule({
 	Name = 'SilentAim',
 	Function = function(callback)
 		if callback then
-			AutoFireRate.Object.Visible = AutoFire.Enabled
-			UseGunRate.Object.Visible = AutoFire.Enabled
-			AutoEquip.Object.Visible = AutoFire.Enabled
+			local autoFire = AutoFire.Enabled
+			AutoFireRate.Object.Visible = autoFire
+			UseGunRate.Object.Visible = autoFire
+			AutoEquip.Object.Visible = autoFire
 
 			if hooked then return end
-			hookedFn = Remotes.ShootEvent and Remotes.ShootEvent.FireServer
+			local shootEvent = Remotes.ShootEvent
+			hookedFn = shootEvent and shootEvent.FireServer
 			local suc, result = pcall(function()
 				return hookfunction(hookedFn, hookFire)
 			end)
@@ -92,7 +96,7 @@ SilentAim = vape.Categories.Combat:CreateModule({
 
 			local fireDelay = 0
 			repeat
-				if AutoFire.Enabled and old and entitylib.isAlive and Remotes.ShootEvent then
+				if AutoFire.Enabled and old and entitylib.isAlive and shootEvent then
 					local now = os.clock()
 					if now >= fireDelay then
 						local character = lplr.Character
@@ -112,8 +116,9 @@ SilentAim = vape.Categories.Combat:CreateModule({
 						elseif data and (data.CurrentAmmo or 1) > 0 then
 							local hit = buildHit(tool)
 							if hit then
-								pcall(old, Remotes.ShootEvent, hit, tool)
-								local rate = UseGunRate.Enabled and data.FireRate and (1 / math.max(data.FireRate, 0.01)) or AutoFireRate.Value
+								pcall(old, shootEvent, hit, tool)
+								local fireRate = data.FireRate
+								local rate = UseGunRate.Enabled and fireRate and (1 / math.max(fireRate, 0.01)) or AutoFireRate.Value
 								fireDelay = now + 1 / math.max(rate, 1)
 							end
 						end

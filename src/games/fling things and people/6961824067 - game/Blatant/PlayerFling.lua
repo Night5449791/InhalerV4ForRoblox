@@ -1,19 +1,5 @@
 local PlayerFling
 
-local spinCFrame = CFrame.new(150, 307, 332)
-
-local function primaryOf(obj)
-	if not obj then return nil end
-
-	if obj:IsA('BasePart') then return obj end
-	if obj.PrimaryPart then return obj.PrimaryPart end
-
-	return obj:FindFirstChild('HumanoidRootPart')
-		or obj:FindFirstChild('Head')
-		or obj:FindFirstChild('Torso')
-		or obj:FindFirstChildWhichIsA('BasePart')
-end
-
 local function flingTarget(ent)
 	local remotes = ftap.remotes
 	if not remotes or not remotes.setNetworkOwner then return false end

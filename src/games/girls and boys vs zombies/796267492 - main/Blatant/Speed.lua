@@ -6,15 +6,25 @@ Speed = vape.Categories.Blatant:CreateModule({
 	Name = 'Speed',
 	Function = function(callback)
 		if callback then
-			original = entitylib.isAlive and entitylib.character.Humanoid.WalkSpeed or 16
+			if entitylib.isAlive then
+				local humanoid = entitylib.character.Humanoid
+				original = humanoid.WalkSpeed or 16
+			else
+				original = 16
+			end
 
 			Speed:Clean(runService.PreSimulation:Connect(function()
-				if entitylib.isAlive and entitylib.character.Humanoid.WalkSpeed ~= SpeedValue.Value then
-					entitylib.character.Humanoid.WalkSpeed = SpeedValue.Value
+				if entitylib.isAlive then
+					local current = entitylib.character.Humanoid
+					local value = SpeedValue.Value
+					if current.WalkSpeed ~= value then
+						current.WalkSpeed = value
+					end
 				end
 			end))
 		elseif entitylib.isAlive then
-			entitylib.character.Humanoid.WalkSpeed = original or 16
+			local humanoid = entitylib.character.Humanoid
+			humanoid.WalkSpeed = original or 16
 		end
 	end,
 	Tooltip = 'Sets your walk speed instead of moving the character.'

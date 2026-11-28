@@ -30,14 +30,16 @@ AutoTeam = vape.Categories.Blatant:CreateModule({
 				Inmates = 'Bright orange',
 				Neutral = 'Medium stone grey'
 			}
-			local color = colors[Team.Value]
+			local team = Team.Value
+			local color = colors[team]
 			local key = jobKey()
+			local remote = Remotes.R
 
-			if color and key and Remotes.R then
+			if color and key and remote then
 				local suc = pcall(function()
-					Remotes.R:InvokeServer(nil, color, key)
+					remote:InvokeServer(nil, color, key)
 				end)
-				vape:CreateNotification('AutoTeam', suc and ('Switched to '..Team.Value) or 'Failed to switch team', 5)
+				vape:CreateNotification('AutoTeam', suc and ('Switched to '..team) or 'Failed to switch team', 5)
 			end
 
 			task.wait(0.2)

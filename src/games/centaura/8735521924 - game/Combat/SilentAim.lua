@@ -44,9 +44,9 @@ local function namecallHook(...)
 		return oldnamecall(...)
 	end
 
-	local entity, part = getTarget(ray.Origin)
+	local origin = ray.Origin
+	local entity, part = getTarget(origin)
 	if entity and part then
-		local origin = ray.Origin
 		ray = Ray.new(origin, CFrame.lookAt(origin, part.Position).LookVector * ray.Direction.Magnitude)
 	end
 

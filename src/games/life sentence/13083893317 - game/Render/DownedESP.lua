@@ -28,6 +28,7 @@ DownedESP = vape.Categories.Render:CreateModule({
 		if callback then
 			repeat
 				local localCharacter = lplr.Character
+				local color = Color3.fromHSV(DownedColor.Hue, DownedColor.Sat, DownedColor.Value)
 
 				for _, plr in playersService:GetPlayers() do
 					local character = plr.Character
@@ -41,7 +42,6 @@ DownedESP = vape.Categories.Render:CreateModule({
 					end
 
 					if downed and not record then
-						local color = Color3.fromHSV(DownedColor.Hue, DownedColor.Sat, DownedColor.Value)
 						local highlight = Instance.new('Highlight')
 						highlight.FillColor = color
 						highlight.FillTransparency = 0.65

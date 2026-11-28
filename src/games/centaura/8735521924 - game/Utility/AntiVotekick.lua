@@ -28,18 +28,21 @@ end
 
 local function recordKick()
 	local userId = tostring(lplr.UserId)
+	local jobId = game.JobId
 	local data = loadKickData()
-	local entry = type(data[userId]) == 'table' and data[userId] or {}
-	entry.jobs = type(entry.jobs) == 'table' and entry.jobs or {}
+	local stored = data[userId]
+	local entry = type(stored) == 'table' and stored or {}
+	local jobs = type(entry.jobs) == 'table' and entry.jobs or {}
+	entry.jobs = jobs
 
-	for _, job in entry.jobs do
-		if type(job) == 'table' and job.jobid == game.JobId then
+	for _, job in jobs do
+		if type(job) == 'table' and job.jobid == jobId then
 			return
 		end
 	end
 
-	entry.jobs[#entry.jobs + 1] = {
-		jobid = game.JobId,
+	jobs[#jobs + 1] = {
+		jobid = jobId,
 		timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ')
 	}
 	data[userId] = entry
@@ -84,11 +87,14 @@ local function serverhop()
 
 	local candidates = {}
 	local visited = {}
+	local jobId = game.JobId
+	local maxPlayers = playersService.MaxPlayers
 	for _, server in data.data do
-		if server.id ~= game.JobId and tonumber(server.playing) < playersService.MaxPlayers then
-			visited[#visited + 1] = server.id
-			if not logged[server.id] then
-				candidates[#candidates + 1] = server.id
+		local id = server.id
+		if id ~= jobId and tonumber(server.playing) < maxPlayers then
+			visited[#visited + 1] = id
+			if not logged[id] then
+				candidates[#candidates + 1] = id
 			end
 		end
 	end
@@ -128,9 +134,7 @@ local function watchCounter(counter)
 	end
 
 	valueConnection = counter:GetPropertyChangedSignal('Value'):Connect(check)
-	AntiVotekick:Clean(function()
-		valueConnection = nil
-	end)
+	AntiVotekick:Clean(valueConnection)
 	check()
 end
 

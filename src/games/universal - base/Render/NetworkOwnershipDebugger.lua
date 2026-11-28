@@ -54,26 +54,7 @@ local function parseVector3(text)
 	return lastPositionValue
 end
 
-local getTargetPlayer
-
-local function getTargetPosition()
-	if Target.Value == 'Player' then
-		local player = getTargetPlayer()
-		local character = player and player.Character
-
-		if not character then
-			return
-		end
-
-		local root = character:FindFirstChild('HumanoidRootPart')
-
-		return root and root.Position
-	end
-
-	return parseVector3(Position.Value)
-end
-
-getTargetPlayer = function()
+local function getTargetPlayer()
 	local name = TargetName.Value:gsub('^%s+', ''):gsub('%s+$', ''):lower()
 
 	if name == '' then
@@ -95,6 +76,23 @@ getTargetPlayer = function()
 	end
 
 	return prefixMatch
+end
+
+local function getTargetPosition()
+	if Target.Value == 'Player' then
+		local player = getTargetPlayer()
+		local character = player and player.Character
+
+		if not character then
+			return
+		end
+
+		local root = character:FindFirstChild('HumanoidRootPart')
+
+		return root and root.Position
+	end
+
+	return parseVector3(Position.Value)
 end
 
 local function isNetworkOwned(part)
@@ -230,18 +228,16 @@ local function runControl()
 	local pushedCount = 0
 
 	for _, part in parts do
-		if not isNetworkOwned(part) then
-			continue
+		if isNetworkOwned(part) then
+			saveVelocity(part)
+			pushTowards(part, position, speed)
+
+			if noCollide then
+				setCollision(members[part])
+			end
+
+			pushedCount = pushedCount + 1
 		end
-
-		saveVelocity(part)
-		pushTowards(part, position, speed)
-
-		if noCollide then
-			setCollision(members[part])
-		end
-
-		pushedCount = pushedCount + 1
 	end
 
 	if pushedCount == 0 then

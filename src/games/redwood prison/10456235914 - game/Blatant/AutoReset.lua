@@ -14,8 +14,9 @@ AutoReset = vape.Categories.Blatant:CreateModule({
 				local humanoid = redwood.humanoid(character)
 				local alive = humanoid ~= nil and humanoid.Health > 0
 				local reset = false
+				local now = os.clock()
 
-				if alive and os.clock() - lastReset > 1 then
+				if alive and now - lastReset > 1 then
 					reset = OnArrest.Enabled and redwood.hasState(character, 'ArrestCurrent')
 
 					if not reset and Distance.Value > 0 then
@@ -26,7 +27,7 @@ AutoReset = vape.Categories.Blatant:CreateModule({
 
 					if reset then
 						redwood.fire('Reset')
-						lastReset = os.clock()
+						lastReset = now
 					end
 				end
 

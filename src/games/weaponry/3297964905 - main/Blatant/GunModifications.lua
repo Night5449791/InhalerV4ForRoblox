@@ -5,6 +5,7 @@ local MaxBloom
 local Accuracy
 local Range
 local Recoil
+
 local modified = {}
 
 local function applyModule(scriptObj)
@@ -29,11 +30,13 @@ local function applyModule(scriptObj)
 	stats.Range = Range.Value
 
 	if type(stats.RecoilData) == 'table' then
-		original.RecoilData = table.clone(stats.RecoilData)
+		local data = stats.RecoilData
+		original.RecoilData = table.clone(data)
 		if Recoil.Enabled then
-			for key, value in stats.RecoilData do
+			local recoil = Recoil.Value
+			for key, value in data do
 				if type(value) == 'number' then
-					stats.RecoilData[key] = value * Recoil.Value
+					data[key] = value * recoil
 				end
 			end
 		end
@@ -50,10 +53,12 @@ local function restore()
 				end
 			end
 
-			if original.RecoilData and type(stats.RecoilData) == 'table' then
-				table.clear(stats.RecoilData)
-				for key, value in original.RecoilData do
-					stats.RecoilData[key] = value
+			local originalRecoil = original.RecoilData
+			local data = stats.RecoilData
+			if originalRecoil and type(data) == 'table' then
+				table.clear(data)
+				for key, value in originalRecoil do
+					data[key] = value
 				end
 			end
 		end

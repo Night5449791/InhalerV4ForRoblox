@@ -95,7 +95,6 @@ AutoTaze = vape.Categories.Blatant:CreateModule({
 					end
 
 					cdholder.Visible = taser and (taser:GetAttribute('NextUse') or 0) > os.clock() or false
-
 					if cdholder.Visible then
 						local diff = (taser:GetAttribute('NextUse') or 0) - os.clock()
 						cdframe.Size = UDim2.new(math.clamp(diff / 10, 0, 1), -2, 1, -2)

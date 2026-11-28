@@ -8,7 +8,8 @@ local itemMap
 local itemMapConfig
 
 local function touch(part)
-	local hrp = lplr.Character and lplr.Character:FindFirstChild('HumanoidRootPart')
+	local character = lplr.Character
+	local hrp = character and character:FindFirstChild('HumanoidRootPart')
 	if not hrp then return end
 	if typeof(fireTouchInterest) ~= 'function' then return end
 
@@ -68,17 +69,18 @@ AutoFarm = vape.Categories.Utility:CreateModule({
 			local nextBuy = 0
 
 			repeat
+				local now = os.clock()
 				local plot = israel.plot(lplr)
 				if plot then
 					if Collect.Enabled then
 						collectPad(plot)
 					end
 
-					if Buy.Enabled and os.clock() >= nextBuy then
+					if Buy.Enabled and now >= nextBuy then
 						local pad = cheapestAffordable(plot)
 						if pad then
 							touch(pad)
-							nextBuy = os.clock() + (BuyDelay.Value / 60)
+							nextBuy = now + (BuyDelay.Value / 60)
 						end
 					end
 				end

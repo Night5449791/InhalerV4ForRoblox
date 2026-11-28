@@ -87,37 +87,39 @@ CheatDetector = vape.Categories.Utility:CreateModule({
 				local movement = getPing() <= PingLimit.Value
 
 				for _, entity in entitylib.List do
-					if entity.Health > 0 and entity.Player and not isIgnored(entity.Player) and not Cheats.Flagged[entity.Player.UserId] then
+					local player = entity.Player
+					if entity.Health > 0 and player and not isIgnored(player) and not Cheats.Flagged[player.UserId] then
 						local root = entity.RootPart
 						local humanoid = entity.Humanoid
 						local playerPos = root.Position
 
 						local state = humanoid:GetState()
 						if not whiteliststates[state] then
-							Cheats:Flag(entity.Player, 'invalid state '..state.Name, 1)
+							Cheats:Flag(player, 'invalid state '..state.Name, 1)
 						end
 
 						if not humanoid.SeatPart then
 							local last = positions[entity]
 
 							if movement then
+								local clearPath = #workspace:GetPartBoundsInRadius(playerPos, 30, carOverlap) <= 0
 								if not checkPoint(entity.Head.Position, overlap) then
-									Cheats:Flag(entity.Player, 'phase/noclip', 20)
+									Cheats:Flag(player, 'phase/noclip', 20)
 								end
 
 								local velo = root.AssemblyLinearVelocity
-								if (velo * flatMask).Magnitude > 26 and #workspace:GetPartBoundsInRadius(playerPos, 30, carOverlap) <= 0 then
-									Cheats:Flag(entity.Player, 'speed', 20)
+								if (velo * flatMask).Magnitude > 26 and clearPath then
+									Cheats:Flag(player, 'speed', 20)
 								end
 
-								if last and Teleport.Enabled and ((playerPos - last[1]) * flatMask).Magnitude > 50 and #workspace:GetPartBoundsInRadius(playerPos, 30, carOverlap) <= 0 then
-									if entity.Player.Team ~= teams.Inmates or (clock - entity.SpawnTime) > 0.1 then
-										Cheats:Flag(entity.Player, 'teleport', 1)
+								if last and Teleport.Enabled and ((playerPos - last[1]) * flatMask).Magnitude > 50 and clearPath then
+									if player.Team ~= teams.Inmates or (clock - entity.SpawnTime) > 0.1 then
+										Cheats:Flag(player, 'teleport', 1)
 									end
 								end
 
 								if velo.Y > 50 then
-									Cheats:Flag(entity.Player, 'highjump', 20)
+									Cheats:Flag(player, 'highjump', 20)
 								end
 							end
 

@@ -441,9 +441,7 @@ end)
 
 run(function()
 	function whitelist:hashmatches(v, plrstr)
-		if v.hash == plrstr then
-			return true
-		end
+		if v.hash == plrstr then return true end
 
 		local list = v.hashes
 		if type(list) == 'table' then
@@ -605,7 +603,10 @@ run(function()
 			if plr then
 				data.ExtraData.Tags = data.ExtraData.Tags or {}
 				for _, v in self:tag(plr) do
-					table.insert(data.ExtraData.Tags, {TagText = v.text, TagColor = v.color})
+					table.insert(data.ExtraData.Tags, {
+						TagText = v.text,
+						TagColor = v.color
+					})
 				end
 
 				if data.Message and self:process(data.Message, plr) then

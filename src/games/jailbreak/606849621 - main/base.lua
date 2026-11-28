@@ -355,7 +355,8 @@ run(function()
 
 	entitylib.getUpdateConnections = function(entity)
 		local hum = entity.Humanoid
-		entity.InVehicle = not entity.Character:GetAttribute('HasHandcuffs') and (entity.Character:GetAttribute('InVehicle') or entity.InVehicle)
+		local character = entity.Character
+		entity.InVehicle = not character:GetAttribute('HasHandcuffs') and (character:GetAttribute('InVehicle') or entity.InVehicle)
 		entity.Tazed = entity.Character:FindFirstChild('RagdollNeck') and true or false
 		entity.Illegal = isIllegal(entity, true)
 

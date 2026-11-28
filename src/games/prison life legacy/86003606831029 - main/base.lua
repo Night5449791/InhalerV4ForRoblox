@@ -78,10 +78,13 @@ end
 entitylib.getEntityColor = function(entity)
 	entity = entity.Player
 	if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
-	if table.find(vape.Categories.Friends.ListEnabled, entity.Name) then
-		return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+	local friends = vape.Categories.Friends
+	if table.find(friends.ListEnabled, entity.Name) then
+		local friendsColor = friends.Options['Friends color']
+		return Color3.fromHSV(friendsColor.Hue, friendsColor.Sat, friendsColor.Value)
 	end
-	return tostring(entity.TeamColor) ~= 'White' and entity.TeamColor.Color or nil
+	local teamColor = entity.TeamColor
+	return tostring(teamColor) ~= 'White' and teamColor.Color or nil
 end
 
 sessioninfo:AddItem('Kills', 0)

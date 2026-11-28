@@ -6,12 +6,14 @@ local TeamCheck
 
 local function closestTarget(root, range, teamCheck)
 	local best, bestDistance
+	local rootPosition = root.Position
+	local isTarget = redwood.isTarget
 	for _, plr in playersService:GetPlayers() do
-		if plr ~= lplr and (not teamCheck or redwood.isTarget(plr)) then
+		if plr ~= lplr and (not teamCheck or isTarget(plr)) then
 			local character = plr.Character
 			local other = character and character:FindFirstChild('HumanoidRootPart')
 			if other then
-				local distance = (other.Position - root.Position).Magnitude
+				local distance = (other.Position - rootPosition).Magnitude
 				if distance <= range and (not bestDistance or distance < bestDistance) then
 					best, bestDistance = plr, distance
 				end
@@ -32,12 +34,13 @@ Killaura = vape.Categories.Blatant:CreateModule({
 				local tool = redwood.meleeTool()
 				local character = lplr.Character
 				local root = character and character:FindFirstChild('HumanoidRootPart')
+				local now = os.clock()
 
-				if tool and root and os.clock() >= swingAt then
+				if tool and root and now >= swingAt then
 					local target = closestTarget(root, Range.Value, TeamCheck.Enabled)
 					if target then
 						redwood.attack(target, Part.Value)
-						swingAt = os.clock() + Delay.Value
+						swingAt = now + Delay.Value
 					end
 				end
 

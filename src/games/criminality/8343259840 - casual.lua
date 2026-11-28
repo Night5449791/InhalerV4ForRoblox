@@ -29,11 +29,12 @@ local function downloadFile(path, func)
 end
 
 vape.Place = 4588604953
-if isfile('InhalerV4/games/'..vape.Place..'.lua') then
-	loadstring(readfile('InhalerV4/games/'..vape.Place..'.lua'), 'criminality')()
+local gamePath = 'InhalerV4/games/'..vape.Place..'.lua'
+if isfile(gamePath) then
+	loadstring(readfile(gamePath), 'criminality')()
 else
 	if not shared.VapeDeveloper then
-		local success, result = pcall(downloadFile, 'InhalerV4/games/'..vape.Place..'.lua')
+		local success, result = pcall(downloadFile, gamePath)
 		if success and result then
 			loadstring(result, 'criminality')()
 		end

@@ -40,15 +40,17 @@ local function canCast()
 	if not FishingController or not FishingAction then return false end
 	if FishingController:GetState() ~= 'Idle' then return false end
 	if not FishingController:IsInZone() then return false end
-	if not PlayerData.Loaded or not PlayerData.Data then return false end
-	local magnet = PlayerData.Data.EquippedMagnet
+	local data = PlayerData.Loaded and PlayerData.Data
+	if not data then return false end
+	local magnet = data.EquippedMagnet
 	return magnet ~= nil and magnet ~= ''
 end
 
 local function perfectHold(offset)
-	local zone = CastConfig.PerfectZone
+	local config = CastConfig
+	local zone = config.PerfectZone
 	local position = math.clamp(1 - (zone / 2) + ((offset or 0) / 100), 0, 1)
-	return CastConfig.CycleTime / 2 * position
+	return config.CycleTime / 2 * position
 end
 
 local function currentCastId()

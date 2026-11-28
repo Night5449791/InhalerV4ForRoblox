@@ -9,6 +9,7 @@ local StrafeIncrease
 local KillauraTarget
 local ClickAim
 local moveConst = Vector2.new(1, 0.77) * math.rad(0.5)
+local flatVector = Vector3.new(1, 0, 1)
 
 local function wrapAngle(num)
 	num = num % math.pi
@@ -48,23 +49,24 @@ AimAssist = vape.Categories.Combat:CreateModule({
 				local characterRoot = character and character.RootPart
 				if not root or not characterRoot then return end
 
-				local flatDelta = (root.Position - characterRoot.Position) * Vector3.new(1, 0, 1)
+				local rootPos = root.Position
+				local flatDelta = (rootPos - characterRoot.Position) * flatVector
 				local deltaMagnitude = flatDelta.Magnitude
 				if deltaMagnitude < 0.001 then return end
 
-				local localfacing = characterRoot.CFrame.LookVector * Vector3.new(1, 0, 1)
+				local localfacing = characterRoot.CFrame.LookVector * flatVector
 				if math.acos(math.clamp(localfacing:Dot(flatDelta / deltaMagnitude), -1, 1)) >= (math.rad(AngleSlider.Value) / 2) then return end
 
 				targetinfo.Targets[ent] = os.clock() + 1
 
 				local alpha = math.min((AimSpeed.Value + (StrafeIncrease.Enabled and (inputService:IsKeyDown(Enum.KeyCode.A) or inputService:IsKeyDown(Enum.KeyCode.D)) and 10 or 0)) * dt, 1)
 				local camCF = gameCamera.CFrame
+				local origin = camCF.Position
 
 				if cameraMode then
-					gameCamera.CFrame = camCF:Lerp(CFrame.lookAt(camCF.Position, root.Position), alpha)
+					gameCamera.CFrame = camCF:Lerp(CFrame.lookAt(origin, rootPos), alpha)
 				else
-					local origin = camCF.Position
-					local target = (root.Position - origin).Unit
+					local target = (rootPos - origin).Unit
 					target = target == target and target or Vector3.zero
 					if target == Vector3.zero then return end
 

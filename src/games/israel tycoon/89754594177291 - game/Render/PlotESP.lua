@@ -69,14 +69,16 @@ local function refreshPlot(plot)
 
 	local owner = israel.plotOwner(plot)
 	local color = plotColor(plot, owner)
+	local text = data.text
+	local highlight = data.highlight
 
-	if data.text then
-		data.text.Text = plotLabel(plot, owner)
-		data.text.TextColor3 = color
+	if text then
+		text.Text = plotLabel(plot, owner)
+		text.TextColor3 = color
 	end
 
-	if data.highlight then
-		data.highlight.OutlineColor = color
+	if highlight then
+		highlight.OutlineColor = color
 	end
 end
 

@@ -114,12 +114,13 @@ function sentence.nearestPlayer(team, range)
 	local root = sentence.root(lplr)
 	if not root then return end
 
+	local origin = root.Position
 	local closest, distance = nil, range or math.huge
 	for _, plr in playersService:GetPlayers() do
 		if plr ~= lplr and (not team or sentence.isTeam(plr, team)) then
 			local other = sentence.root(plr)
 			if other then
-				local magnitude = (other.Position - root.Position).Magnitude
+				local magnitude = (other.Position - origin).Magnitude
 				if magnitude < distance then
 					closest, distance = plr, magnitude
 				end
@@ -133,9 +134,10 @@ end
 function sentence.fire(name, ...)
 	local events = sentence.Events
 	local remote = events and events:FindFirstChild(name)
-	if not remote or typeof(remote.FireServer) ~= 'function' then return end
+	local fireServer = remote and remote.FireServer
+	if typeof(fireServer) ~= 'function' then return end
 
-	pcall(remote.FireServer, remote, ...)
+	pcall(fireServer, remote, ...)
 end
 
 vape.Libraries.sentence = sentence
@@ -187,12 +189,13 @@ run(function()
 	end
 
 	entitylib.getEntityColor = function(entity)
-		if not (entity.Player and useTeamColor.Enabled) then return end
-		if isFriend(entity.Player, true) then
+		local player = entity.Player
+		if not (player and useTeamColor.Enabled) then return end
+		if isFriend(player, true) then
 			return Color3.fromHSV(friendsColor.Hue, friendsColor.Sat, friendsColor.Value)
 		end
 
-		local team = entity.Player.Team
+		local team = player.Team
 		return team and team.TeamColor.Color or nil
 	end
 

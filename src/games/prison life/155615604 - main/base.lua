@@ -805,7 +805,7 @@ local messageQueue = {}
 local queueRunning = false
 
 local function sayMessage(message)
-	table.insert(messageQueue, { text = tostring(message) })
+	table.insert(messageQueue, {text = tostring(message)})
 
 	if queueRunning then return end
 	queueRunning = true

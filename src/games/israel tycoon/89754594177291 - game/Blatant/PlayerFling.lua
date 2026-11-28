@@ -29,7 +29,8 @@ PlayerFling = vape.Categories.Blatant:CreateModule({
 
 					local root = entity and rootOf(entity)
 					if root then
-						root.CFrame = CFrame.new(root.Position + Vector3.new(0, Speed.Value, 0)) * root.CFrame.Rotation
+						local rootCFrame = root.CFrame
+						root.CFrame = CFrame.new(rootCFrame.Position + Vector3.new(0, Speed.Value, 0)) * rootCFrame.Rotation
 					end
 				end
 

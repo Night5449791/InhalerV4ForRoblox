@@ -74,6 +74,8 @@ local function EntityAdded(entity)
 		setTransparency(old, 0)
 		old = nil
 	end)
+	Viewmodel:Clean(toolAddedConn)
+	Viewmodel:Clean(toolRemovedConn)
 
 	ToolAdded(character:FindFirstChildWhichIsA('Tool'))
 end

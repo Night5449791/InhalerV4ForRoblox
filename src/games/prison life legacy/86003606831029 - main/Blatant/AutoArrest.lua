@@ -10,6 +10,7 @@ AutoArrest = vape.Categories.Blatant:CreateModule({
 			repeat
 				local clock = os.clock()
 				if arrestCooldown < clock and Remotes.arrest then
+					local arrestRemote = Remotes.arrest
 					local handcuffs = entitylib.isAlive and lplr.Character:FindFirstChild('Handcuffs')
 					if not HandCheck.Enabled or handcuffs then
 						local entities = entitylib.AllPosition({
@@ -20,10 +21,11 @@ AutoArrest = vape.Categories.Blatant:CreateModule({
 						})
 
 						for _, ent in entities do
-							if ent.Character and not ent.Character:GetAttribute('Arrested') then
-								local torso = ent.Character:FindFirstChild('Torso') or ent.RootPart
+							local character = ent.Character
+							if character and not character:GetAttribute('Arrested') then
+								local torso = character:FindFirstChild('Torso') or ent.RootPart
 								local suc, result = pcall(function()
-									return Remotes.arrest:InvokeServer(torso)
+									return arrestRemote:InvokeServer(torso)
 								end)
 
 								if suc and result == true then

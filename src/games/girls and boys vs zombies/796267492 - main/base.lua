@@ -54,18 +54,18 @@ local function gcTables(keys)
 	if typeof(getgc) ~= 'function' then return found end
 
 	for _, object in getgc(true) do
-		if type(object) ~= 'table' then continue end
-
-		local matches = true
-		for _, key in keys do
-			if rawget(object, key) == nil then
-				matches = false
-				break
+		if type(object) == 'table' then
+			local matches = true
+			for _, key in keys do
+				if rawget(object, key) == nil then
+					matches = false
+					break
+				end
 			end
-		end
 
-		if matches then
-			table.insert(found, object)
+			if matches then
+				table.insert(found, object)
+			end
 		end
 	end
 
@@ -105,11 +105,12 @@ run(function()
 	local function silence()
 		for _, signal in signals do
 			for _, connection in getconnections(signal) do
-				if typeof(connection.Function) ~= 'function' then continue end
-
-				local ok, source = pcall(debug.info, connection.Function, 's')
-				if ok and source and source:find('State Handler', 1, true) then
-					connection:Disable()
+				local func = connection.Function
+				if typeof(func) == 'function' then
+					local ok, source = pcall(debug.info, func, 's')
+					if ok and source and source:find('State Handler', 1, true) then
+						connection:Disable()
+					end
 				end
 			end
 		end
@@ -130,10 +131,12 @@ run(function()
 			return entity:TeamCheck()
 		end
 		if entity.NPC then return true end
-		if isFriend(entity.Player) then return false end
-		if not select(2, whitelist:get(entity.Player)) then return false end
 
-		local team, targetTeam = lplr.Team, entity.Player.Team
+		local player = entity.Player
+		if isFriend(player) then return false end
+		if not select(2, whitelist:get(player)) then return false end
+
+		local team, targetTeam = lplr.Team, player.Team
 		if not team or not targetTeam then return true end
 
 		if targetTeam.Name == 'Choosing' then return true end
@@ -146,15 +149,20 @@ run(function()
 end)
 
 run(function()
+	local getEntity = entitylib.getEntity
+	local addEntity = entitylib.addEntity
+
 	local function scan(container)
 		for _, child in container:GetChildren() do
-			if not child:IsA('Model') then continue end
-			if playersService:GetPlayerFromCharacter(child) then continue end
-
-			local humanoid = child:FindFirstChildWhichIsA('Humanoid')
-			local root = child:FindFirstChild('HumanoidRootPart')
-			if root and humanoid and humanoid.Health > 0 and humanoid.Health < 1e9 and not entitylib.getEntity(child) then
-				entitylib.addEntity(child, nil)
+			if child:IsA('Model') and not playersService:GetPlayerFromCharacter(child) then
+				local humanoid = child:FindFirstChildWhichIsA('Humanoid')
+				local root = child:FindFirstChild('HumanoidRootPart')
+				if root and humanoid then
+					local health = humanoid.Health
+					if health > 0 and health < 1e9 and not getEntity(child) then
+						addEntity(child, nil)
+					end
+				end
 			end
 		end
 	end
@@ -202,15 +210,16 @@ run(function()
 		local hit = workspace:Spherecast(origin, radius, direction)
 		if not hit then return nil end
 
+		local instance = hit.Instance
 		local character = player and player.Character
-		if character and hit.Instance:IsDescendantOf(character) then return nil end
+		if character and instance:IsDescendantOf(character) then return nil end
 
 		local excludeTag = constantsTable.rayExcludeTag
-		if excludeTag and collectionService:HasTag(hit.Instance, excludeTag) then return nil end
+		if excludeTag and collectionService:HasTag(instance, excludeTag) then return nil end
 
 		if nonStatic then
 			local nonStaticTag = constantsTable.nonStaticTag
-			if nonStaticTag and collectionService:HasTag(hit.Instance, nonStaticTag) then return nil end
+			if nonStaticTag and collectionService:HasTag(instance, nonStaticTag) then return nil end
 		end
 
 		return hit
@@ -228,9 +237,11 @@ run(function()
 			if hit then
 				entry.position = hit.Position
 				entry.normal = hit.Normal
-				entry.instance = hit.Instance
 
-				local parent = hit.Instance.Parent
+				local instance = hit.Instance
+				entry.instance = instance
+
+				local parent = instance.Parent
 				local humanoid = parent and parent:FindFirstChildOfClass('Humanoid')
 				if humanoid and (not canDamage or canDamage(player, humanoid)) then
 					entry.taggedHumanoid = humanoid

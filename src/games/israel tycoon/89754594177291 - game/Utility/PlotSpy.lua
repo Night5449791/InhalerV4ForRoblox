@@ -5,15 +5,21 @@ local HideMine
 local holder
 local label
 
-local cashUnits = {{1e12, 'T'}, {1e9, 'B'}, {1e6, 'M'}, {1e3, 'K'}}
+local cashUnits = {
+	{1e12, 'T'},
+	{1e9, 'B'},
+	{1e6, 'M'},
+	{1e3, 'K'}
+}
 
 local function formatCash(value)
 	local suffix = ''
 
 	for _, unit in cashUnits do
-		if value >= unit[1] then
+		local threshold = unit[1]
+		if value >= threshold then
 			suffix = unit[2]
-			value = value / unit[1]
+			value = value / threshold
 			break
 		end
 	end
@@ -64,11 +70,14 @@ local function render()
 	if not label then return end
 
 	local lines = buildLines()
-	label.Text = #lines > 0 and table.concat(lines, '\n') or 'No plots found'
-	label.FontFace = FontOption.Value
-	label.TextSize = TextSize.Value
+	local text = #lines > 0 and table.concat(lines, '\n') or 'No plots found'
+	local font = FontOption.Value
+	local textSize = TextSize.Value
+	label.Text = text
+	label.FontFace = font
+	label.TextSize = textSize
 
-	local size = getfontbounds(label.Text, label.TextSize, label.FontFace, Vector2.new(100000, 100000))
+	local size = getfontbounds(text, textSize, font, Vector2.new(100000, 100000))
 	holder.Size = UDim2.fromOffset(size.X + 16, size.Y + 16)
 end
 

@@ -66,14 +66,16 @@ local function refreshZone(zone)
 	if not data then return end
 
 	local color = zoneColor(zone)
+	local text = data.text
+	local highlight = data.highlight
 
-	if data.text then
-		data.text.Text = zoneLabel(zone)
-		data.text.TextColor3 = color
+	if text then
+		text.Text = zoneLabel(zone)
+		text.TextColor3 = color
 	end
 
-	if data.highlight then
-		data.highlight.OutlineColor = color
+	if highlight then
+		highlight.OutlineColor = color
 	end
 end
 

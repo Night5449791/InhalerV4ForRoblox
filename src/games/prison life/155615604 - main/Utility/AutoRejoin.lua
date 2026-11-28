@@ -6,7 +6,9 @@ AutoRejoin = vape.Categories.Utility:CreateModule({
 		if callback then
 			local rejoinCheck
 			AutoRejoin:Clean(guiService.ErrorMessageChanged:Connect(function(str)
-				if (str:lower():find('anomalous behavior detected') or not rejoinCheck or guiService:GetErrorCode() ~= Enum.ConnectionError.DisconnectLuaKick) and guiService:GetErrorCode() ~= Enum.ConnectionError.DisconnectConnectionLost and not str:lower():find('ban') then
+				local lowered = str:lower()
+				local errorCode = guiService:GetErrorCode()
+				if (lowered:find('anomalous behavior detected') or not rejoinCheck or errorCode ~= Enum.ConnectionError.DisconnectLuaKick) and errorCode ~= Enum.ConnectionError.DisconnectConnectionLost and not lowered:find('ban') then
 					rejoinCheck = true
 
 					if playersService.NumPlayers > 1 then

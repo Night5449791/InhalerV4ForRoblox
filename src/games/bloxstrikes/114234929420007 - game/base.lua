@@ -259,7 +259,7 @@ local function registerCharacter(char)
 end
 
 local watchContainer
-local ParkTokens = {}
+local parkTokens = {}
 
 local function scanContainer(container)
 	for _, child in container:GetChildren() do
@@ -282,7 +282,7 @@ watchContainer = function(container)
 		task.delay(0.1, registerCharacter, child)
 
 		if rendered(child) then
-			ParkTokens[child] = nil
+			parkTokens[child] = nil
 			unpark(child)
 		end
 	end))
@@ -292,22 +292,22 @@ watchContainer = function(container)
 
 		task.defer(function()
 			if rendered(child) then
-				ParkTokens[child] = nil
+				parkTokens[child] = nil
 				unpark(child)
 				return
 			end
 
 			if not hosted(child) then
-				ParkTokens[child] = nil
+				parkTokens[child] = nil
 				discard(child)
 				return
 			end
 
 			local token = {}
-			ParkTokens[child] = token
+			parkTokens[child] = token
 			task.delay(0.5, function()
-				if ParkTokens[child] ~= token then return end
-				ParkTokens[child] = nil
+				if parkTokens[child] ~= token then return end
+				parkTokens[child] = nil
 
 				if rendered(child) then
 					unpark(child)
@@ -370,6 +370,7 @@ entitylib.addEntity = function(char, plr, teamfunc, spawntime)
 			Team = bloxstrike.team(char) or bloxstrike.team(plr),
 			TeamCheck = teamfunc
 		}
+		local entityConnections = entity.Connections
 
 		if plr == lplr then
 			entitylib.character = entity
@@ -377,7 +378,7 @@ entitylib.addEntity = function(char, plr, teamfunc, spawntime)
 			entitylib.Events.LocalAdded:Fire(entity)
 
 			for _, name in {'Health', 'Dead'} do
-				table.insert(entity.Connections, char:GetAttributeChangedSignal(name):Connect(function()
+				table.insert(entityConnections, char:GetAttributeChangedSignal(name):Connect(function()
 					entity.Health = bloxstrike.health(char)
 					entitylib.isAlive = not bloxstrike.dead(char)
 				end))
@@ -405,16 +406,16 @@ entitylib.addEntity = function(char, plr, teamfunc, spawntime)
 			end
 
 			for _, name in {'Health', 'MaxHealth'} do
-				table.insert(entity.Connections, char:GetAttributeChangedSignal(name):Connect(updateHealth))
+				table.insert(entityConnections, char:GetAttributeChangedSignal(name):Connect(updateHealth))
 			end
 
 			for _, name in {'Dead', 'Team'} do
-				table.insert(entity.Connections, char:GetAttributeChangedSignal(name):Connect(updateGate))
+				table.insert(entityConnections, char:GetAttributeChangedSignal(name):Connect(updateGate))
 			end
 
 			if plr then
 				for _, name in {'Dead', 'Team'} do
-					table.insert(entity.Connections, plr:GetAttributeChangedSignal(name):Connect(updateGate))
+					table.insert(entityConnections, plr:GetAttributeChangedSignal(name):Connect(updateGate))
 				end
 			end
 
@@ -549,6 +550,9 @@ entitylib.start = function()
 end
 
 run(function()
+	local terroristColor = Color3.fromRGB(214, 163, 74)
+	local counterTerroristColor = Color3.fromRGB(82, 148, 226)
+
 	entitylib.getEntityColor = function(ent)
 		if not (ent.Player and useTeamColor.Enabled) then return end
 		if isFriend(ent.Player, true) then
@@ -557,9 +561,9 @@ run(function()
 
 		local team = ent.Team or bloxstrike.team(ent.Player)
 		if team == 'Terrorists' then
-			return Color3.fromRGB(214, 163, 74)
+			return terroristColor
 		elseif team == 'Counter-Terrorists' then
-			return Color3.fromRGB(82, 148, 226)
+			return counterTerroristColor
 		end
 	end
 end)

@@ -73,10 +73,11 @@ local fireSignal = (getgenv and getgenv().firesignal) or _G.firesignal
 
 run(function()
 	if typeof(fireSignal) ~= 'function' then return end
+	local playerGui = lplr.PlayerGui
 	task.spawn(function()
 		local fired = false
 		repeat
-			for _, obj in lplr.PlayerGui:GetDescendants() do
+			for _, obj in playerGui:GetDescendants() do
 				if obj:IsA('GuiButton') and obj.Visible then
 					local matched = false
 					if obj:IsA('TextButton') and obj.Text:upper():find('PRESS TO PLAY', 1, true) then

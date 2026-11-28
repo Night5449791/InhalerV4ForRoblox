@@ -45,11 +45,13 @@ CuffedESP = vape.Categories.Render:CreateModule({
 			local removed = workspace.ChildRemoved:Connect(function(child)
 				removeHighlight(child)
 			end)
+			CuffedESP:Clean(removed)
 
 			repeat
+				local localCharacter = lplr.Character
 				for _, plr in playersService:GetPlayers() do
 					local character = plr.Character
-					if character and character ~= lplr.Character then
+					if character and character ~= localCharacter then
 						local humanoid = redwood.humanoid(character)
 						local alive = humanoid and humanoid.Health > 0
 						local cuffed = alive and redwood.hasState(character, 'Handcuffed_')

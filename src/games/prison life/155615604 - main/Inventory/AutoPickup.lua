@@ -102,6 +102,7 @@ AutoPickup = vape.Categories.Inventory:CreateModule({
 					died = true
 				end
 			end)
+			AutoPickup:Clean(diedConnection)
 		end
 
 		local function onRespawn(entity)

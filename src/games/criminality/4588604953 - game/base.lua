@@ -39,8 +39,8 @@ local targetinfo = vape.Libraries.targetinfo
 local sessioninfo = vape.Libraries.sessioninfo
 local whitelist = vape.Libraries.whitelist
 
-local GunSettings
-local Remotes = {}
+local gunSettings
+local remotes = {}
 
 run(function()
 	local newModules = replicatedStorage and replicatedStorage:FindFirstChild('NewModules')
@@ -48,13 +48,13 @@ run(function()
 
 	local toolModules = newModules:FindFirstChild('ToolModules')
 	local guns = toolModules and toolModules:FindFirstChild('Guns')
-	if guns then GunSettings = guns end
+	if guns then gunSettings = guns end
 
 	local events = replicatedStorage:FindFirstChild('Events')
 	if events then
 		for _, name in {'ProjectileHandle', 'ProjectileHandle2', 'Hitmarker', 'BloodHitEvent', 'KillEvent'} do
 			local event = events:FindFirstChild(name)
-			if event then Remotes[name] = event end
+			if event then remotes[name] = event end
 		end
 	end
 end)
@@ -64,10 +64,11 @@ entitylib.targetCheck = function(entity)
 		return entity:TeamCheck()
 	end
 	if entity.NPC then return true end
-	if table.find(vape.Categories.Friends.ListEnabled, entity.Player.Name) then return false end
-	if not select(2, whitelist:get(entity.Player)) then return false end
+	local player = entity.Player
+	if table.find(vape.Categories.Friends.ListEnabled, player.Name) then return false end
+	if not select(2, whitelist:get(player)) then return false end
 
-	local team, targetTeam = lplr.Team, entity.Player.Team
+	local team, targetTeam = lplr.Team, player.Team
 	if not team or not targetTeam then return true end
 	return team ~= targetTeam
 end
@@ -75,10 +76,13 @@ end
 entitylib.getEntityColor = function(entity)
 	entity = entity.Player
 	if not (entity and vape.Settings.Modules.Options['Use team color'].Enabled) then return end
-	if table.find(vape.Categories.Friends.ListEnabled, entity.Name) then
-		return Color3.fromHSV(vape.Categories.Friends.Options['Friends color'].Hue, vape.Categories.Friends.Options['Friends color'].Sat, vape.Categories.Friends.Options['Friends color'].Value)
+	local friends = vape.Categories.Friends
+	if table.find(friends.ListEnabled, entity.Name) then
+		local friendsColor = friends.Options['Friends color']
+		return Color3.fromHSV(friendsColor.Hue, friendsColor.Sat, friendsColor.Value)
 	end
-	return tostring(entity.TeamColor) ~= 'White' and entity.TeamColor.Color or nil
+	local teamColor = entity.TeamColor
+	return tostring(teamColor) ~= 'White' and teamColor.Color or nil
 end
 
 entitylib.start()

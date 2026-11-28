@@ -19,7 +19,8 @@ local function tryUpgrade(upgrade)
 	local nextLevel = UpgradeConfig.GetLevel(upgrade, level + 1)
 	if not nextLevel then return false end
 
-	local cash = PlayerData.Data and PlayerData.Data.Cash or 0
+	local data = PlayerData.Data
+	local cash = data and data.Cash or 0
 	if cash < nextLevel.Price then return false end
 
 	local ok, result = pcall(function()

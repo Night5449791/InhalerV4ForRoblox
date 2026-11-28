@@ -29,8 +29,9 @@ AutoJoinTeam = vape.Categories.Utility:CreateModule({
 	Function = function(callback)
 		if callback then
 			repeat
-				if redwood.team(lplr) ~= Team.Value then
-					joinTeam(Team.Value)
+				local team = Team.Value
+				if redwood.team(lplr) ~= team then
+					joinTeam(team)
 				end
 
 				task.wait(Retry.Value)

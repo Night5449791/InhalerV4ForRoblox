@@ -13,8 +13,9 @@ end
 
 local function aimEntity()
 	local part = Part.Value
+	local fov = FOV.Value
 	local entity = entitylib.EntityMouse({
-		Range = FOV.Value,
+		Range = fov,
 		Part = part,
 		Players = true,
 		NPCs = true
@@ -22,7 +23,7 @@ local function aimEntity()
 
 	if not entity and part ~= 'RootPart' then
 		entity = entitylib.EntityMouse({
-			Range = FOV.Value,
+			Range = fov,
 			Part = 'RootPart',
 			Players = true,
 			NPCs = true
@@ -41,7 +42,7 @@ SilentAim = vape.Categories.Combat:CreateModule({
 			repeat
 				local tool = redwood.meleeTool()
 				if tool and not connections[tool] then
-					connections[tool] = tool.Activated:Connect(function()
+					local connection = tool.Activated:Connect(function()
 						if not SilentAim.Enabled then return end
 
 						local entity = aimEntity()
@@ -52,6 +53,8 @@ SilentAim = vape.Categories.Combat:CreateModule({
 							targetinfo.Targets[entity] = os.clock() + 1
 						end
 					end)
+					connections[tool] = connection
+					SilentAim:Clean(connection)
 				end
 
 				task.wait(1)

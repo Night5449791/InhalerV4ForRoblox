@@ -30,8 +30,10 @@ AutoSell = vape.Categories.Utility:CreateModule({
 			SellRequest = SellRequest or Remotes:WaitForChild('SellRequest')
 			TravelRequest = TravelRequest or Remotes:WaitForChild('TravelRequest')
 
+			local controller = FishingController
+
 			repeat
-				if isBagFull() and FishingController:GetState() == 'Idle' then
+				if isBagFull() and controller:GetState() == 'Idle' then
 					travel('Sell')
 					task.wait(0.6)
 					local payout = sellAll()

@@ -126,13 +126,15 @@ function redwood.nearestPlayer(team, range)
 	if not root then return end
 
 	local closest, closestDistance = nil, range or math.huge
+	local rootPosition = root.Position
+	local isTeam = redwood.isTeam
 	for _, plr in playersService:GetPlayers() do
-		if plr ~= lplr and (not team or redwood.isTeam(plr, team)) then
+		if plr ~= lplr and (not team or isTeam(plr, team)) then
 			local char = plr.Character
 			local other = char and char:FindFirstChild('HumanoidRootPart')
 			local humanoid = char and char:FindFirstChildOfClass('Humanoid')
 			if other and humanoid and humanoid.Health > 0 then
-				local magnitude = (other.Position - root.Position).Magnitude
+				local magnitude = (other.Position - rootPosition).Magnitude
 				if magnitude < closestDistance then
 					closest, closestDistance = plr, magnitude
 				end

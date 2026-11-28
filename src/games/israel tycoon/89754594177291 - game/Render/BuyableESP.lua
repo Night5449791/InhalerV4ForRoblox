@@ -47,12 +47,12 @@ local function itemFor(button)
 	return id and itemMap[id]
 end
 
-local function affordable(item)
-	return israel.cash() >= (item.Price or 0)
+local function affordable(item, cash)
+	return cash >= (item.Price or 0)
 end
 
-local function colorFor(item)
-	if affordable(item) then
+local function colorFor(item, cash)
+	if affordable(item, cash) then
 		return cachedColor(AffordableColor, affordableCache)
 	end
 
@@ -79,7 +79,9 @@ local function Added(button)
 
 	local item = itemFor(button)
 	if not item then return end
-	if OnlyAffordable.Enabled and not affordable(item) then return end
+
+	local cash = israel.cash()
+	if OnlyAffordable.Enabled and not affordable(item, cash) then return end
 
 	local target = button:FindFirstChildWhichIsA('BasePart', true)
 	if not target then return end
@@ -99,7 +101,7 @@ local function Added(button)
 	text.FontFace = uipallet.Font
 	text.Size = billboard.Size
 	text.Text = label
-	text.TextColor3 = colorFor(item)
+	text.TextColor3 = colorFor(item, cash)
 	text.TextSize = 14 * Scale.Value
 	text.TextStrokeTransparency = 1
 	text.TextStrokeColor3 = Color3.new()

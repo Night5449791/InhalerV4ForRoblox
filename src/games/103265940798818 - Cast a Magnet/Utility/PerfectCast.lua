@@ -1,13 +1,17 @@
 local PerfectCast
 local Notify
 
+local mouseButton1 = Enum.UserInputType.MouseButton1
+local gamepad1 = Enum.UserInputType.Gamepad1
+
 PerfectCast = vape.Categories.Utility:CreateModule({
 	Name = 'PerfectCast',
 	Function = function(callback)
 		if callback then
 			PerfectCast:Clean(inputService.InputBegan:Connect(function(input, processed)
 				if processed then return end
-				if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Gamepad1 then return end
+				local inputType = input.UserInputType
+				if inputType ~= mouseButton1 and inputType ~= gamepad1 then return end
 				if not canCast() then return end
 
 				castAndHold(0)

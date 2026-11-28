@@ -118,12 +118,13 @@ run(function()
 		aimVec = aimPosition
 
 		if Wallbang.Enabled then
+			local cached = OriginScanner.Cache[targetPart]
 			local ray
-			if not OriginScanner.Cache[targetPart] then
+			if not cached then
 				ray = workspace:Raycast(aimPosition, (origin - aimPosition), OriginScanner.Ray)
 			end
 
-			if OriginScanner.Cache[targetPart] or ray or workspace:Raycast(origin, (aimPosition - origin), OriginScanner.Ray) then
+			if cached or ray or workspace:Raycast(origin, (aimPosition - origin), OriginScanner.Ray) then
 				local newOrigin, hit, fake = OriginScanner:Scan(
 					entitylib.character.RootPart.Position,
 					aimPosition,
