@@ -12,9 +12,7 @@ local function renderStepForLoop(startVal, endVal, increment, callback)
 			return
 		end
 
-		if callback(startVal) then
-			return
-		end
+		if callback(startVal) then return end
 
 		startVal = startVal + increment * runService.RenderStepped:Wait() * 60
 	end

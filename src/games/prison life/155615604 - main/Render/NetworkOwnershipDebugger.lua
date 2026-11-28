@@ -49,15 +49,11 @@ local function parseVector3(text)
 
 	local split = text:split(',')
 
-	if #split ~= 3 then
-		return
-	end
+	if #split ~= 3 then return end
 
 	local x, y, z = tonumber(split[1]), tonumber(split[2]), tonumber(split[3])
 
-	if not x or not y or not z then
-		return
-	end
+	if not x or not y or not z then return end
 
 	lastPositionValue = Vector3.new(x, y, z)
 
@@ -142,15 +138,11 @@ local function fireSpawners()
 end
 
 local function driveCar(dt)
-	if not Movement.Enabled or not entitylib.isAlive then
-		return
-	end
+	if not Movement.Enabled or not entitylib.isAlive then return end
 
 	local root = entitylib.character.RootPart
 
-	if not root then
-		return
-	end
+	if not root then return end
 
 	local rootPos = root.Position
 	local didMove
