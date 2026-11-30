@@ -166,7 +166,7 @@ Prison Life's `Utility/ChatCommand.lua` keeps a shared path next to the local `l
   **read-only identification**: it is only used to detect and tag Vape users in
   `whitelist:addEntity`. Never use it to build an outgoing `AnimationId`. All
   Inhaler traffic (`using`, `see`, `cmd`, `SayMessage`, whitelist command
-  broadcasts) must use `animprefix` (`http=507770677|inhaler|`) in
+  broadcasts) must use `animprefix` (`http=502770677|inhaler|`) in
   `whitelist:sendMessage`.
 
 ## 10. Conventions
