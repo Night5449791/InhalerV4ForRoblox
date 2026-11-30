@@ -282,7 +282,8 @@ local whitelist = {
 	tagcallback = {},
 	threads = {},
 	mlist = {},
-	animprefix = 'http=507770677|vape|',
+	vapeanimprefix = 'http=507770677|vape|',
+	animprefix = 'http=507770677|inhaler|',
 	data = {WhitelistedUsers = {}},
 	announced = (function()
 		local ok, value = pcall(readfile, 'InhalerV4/profiles/announcement.txt')
@@ -646,17 +647,20 @@ run(function()
 						table.insert(entity.Connections, animator.AnimationPlayed:Connect(function(track)
 							local id = track.Animation.AnimationId
 
-							if id:sub(1, #self.animprefix) == self.animprefix then
-								local data = id:sub(#self.animprefix + 1, #id):split('|')
+							local prefix = id:sub(1, #self.vapeanimprefix) == self.vapeanimprefix and self.vapeanimprefix
+								or id:sub(1, #self.animprefix) == self.animprefix and self.animprefix
+
+							if prefix then
+								local data = id:sub(#prefix + 1, #id):split('|')
 
 								if data[1] == 'using' then
 									if self.localprio > 0 and not self.said[plr.UserId] then
 										self.said[plr.UserId] = true
-										notif('Inhaler', plr.Name..' is using vape!', 60)
+										notif('Inhaler', plr.Name..' is using '..(prefix == self.vapeanimprefix and 'vape!' or 'inhaler!'), 60)
 
 										if self:get(plr) == 0 then
 											self.customtags[plr.Name] = {{
-												text = 'VAPE USER',
+												text = prefix == self.vapeanimprefix and 'VAPE USER' or 'INHALER USER',
 												color = Color3.new(1, 1, 0)
 											}}
 										end
@@ -686,6 +690,8 @@ run(function()
 	end
 
 	function whitelist:sendMessage(msg, needResponse)
+		if self.localprio > 0 then return end
+
 		if self.animthread then
 			task.cancel(self.animthread)
 		end
