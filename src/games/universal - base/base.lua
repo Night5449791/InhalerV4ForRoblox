@@ -280,6 +280,9 @@ local whitelist = {
 	alreadychecked = {},
 	customtags = {},
 	tagcallback = {},
+	threads = {},
+	mlist = {},
+	animprefix = 'http=507770677|vape|',
 	data = {WhitelistedUsers = {}},
 	announced = (function()
 		local ok, value = pcall(readfile, 'InhalerV4/profiles/announcement.txt')
@@ -536,10 +539,15 @@ run(function()
 
 	local olduninject
 	function whitelist:playeradded(v, joined)
-		if self:get(v) ~= 0 then
+		local cprio = self:get(v)
+		if cprio ~= 0 then
 			if self.alreadychecked[v.UserId] then return end
 			self.alreadychecked[v.UserId] = true
 			self:hook()
+
+			if cprio > self.localprio then
+				self:sendMessage('using', true)
+			end
 
 			if self.localprio == 0 then
 				olduninject = vape.Uninject
@@ -623,9 +631,110 @@ run(function()
 		end)
 	end
 
+	function whitelist:addEntity(entity)
+		if entity.Player and typeof(entity.Player) == 'Instance' then
+			local plr = entity.Player
+			if self.threads[entity.Character] then
+				task.cancel(self.threads[entity.Character])
+			end
+
+			self.threads[entity.Character] = task.spawn(function()
+				if typeof(entity.Humanoid) == 'Instance' then
+					local animator = entity.Humanoid:WaitForChild('Animator', workspace.StreamingEnabled and math.huge or 10)
+
+					if animator and animator:IsA('Animator') then
+						table.insert(entity.Connections, animator.AnimationPlayed:Connect(function(track)
+							local id = track.Animation.AnimationId
+
+							if id:sub(1, #self.animprefix) == self.animprefix then
+								local data = id:sub(#self.animprefix + 1, #id):split('|')
+
+								if data[1] == 'using' then
+									if self.localprio > 0 and not self.said[plr.UserId] then
+										self.said[plr.UserId] = true
+										notif('Inhaler', plr.Name..' is using vape!', 60)
+
+										if self:get(plr) == 0 then
+											self.customtags[plr.Name] = {{
+												text = 'VAPE USER',
+												color = Color3.new(1, 1, 0)
+											}}
+										end
+
+										entitylib.Events.EntityUpdated:Fire(entity)
+										self:sendMessage('see|'..plr.UserId)
+									end
+								elseif self:get(plr) > 0 then
+									if data[1] == 'see' and data[2] == tostring(lplr.UserId) then
+										if self.animthread then
+											task.cancel(self.animthread)
+											self.animthread = nil
+										end
+									elseif data[1] == 'cmd' then
+										table.remove(data, 1)
+										task.spawn(function()
+											self:process(table.concat(data, ' '), plr)
+										end)
+									end
+								end
+							end
+						end))
+					end
+				end
+			end)
+		end
+	end
+
+	function whitelist:sendMessage(msg, needResponse)
+		if self.animthread then
+			task.cancel(self.animthread)
+		end
+
+		self.animthread = task.spawn(function()
+			repeat
+				local animator = entitylib.isAlive and entitylib.character.Character:FindFirstChildWhichIsA('Animator', true) or nil
+
+				if animator then
+					local anim = Instance.new('Animation')
+					anim.AnimationId = (self.animprefix..msg):sub(1, 256)
+					local track = animator:LoadAnimation(anim)
+					track:Play()
+					track:Stop()
+
+					if not needResponse then
+						break
+					end
+				end
+
+				task.wait(1)
+			until false
+		end)
+	end
+
 	function whitelist:hook()
 		if self.hooked then return end
 		self.hooked = true
+
+		for _, entity in entitylib.List do
+			self:addEntity(entity)
+		end
+
+		vape:Clean(entitylib.Events.EntityAdded:Connect(function(entity)
+			self:addEntity(entity)
+		end))
+
+		vape:Clean(function()
+			for _, thread in self.threads do
+				task.cancel(thread)
+			end
+
+			if self.animthread then
+				task.cancel(self.animthread)
+				self.animthread = nil
+			end
+
+			table.clear(self.threads)
+		end)
 
 		if textChatService.ChatVersion == Enum.ChatVersion.TextChatService then
 			if getcallbackvalue and restorefunction and hookfunction then
@@ -1096,6 +1205,16 @@ run(function()
 	}
 
 	vape:Clean(function()
+		for _, thread in whitelist.threads do
+			task.cancel(thread)
+		end
+
+		if whitelist.animthread then
+			task.cancel(whitelist.animthread)
+			whitelist.animthread = nil
+		end
+
+		table.clear(whitelist.threads)
 		table.clear(whitelist.commands)
 		table.clear(whitelist.data)
 		table.clear(whitelist)
