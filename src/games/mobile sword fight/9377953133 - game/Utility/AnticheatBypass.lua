@@ -1,7 +1,7 @@
 local AnticheatBypass
 
 AnticheatBypass = vape.Categories.Utility:CreateModule({
-	Name = 'Anticheat Bypass',
+	Name = 'AnticheatBypass',
 	Function = function(callback)
 		if callback then
 			if typeof(getactorthreads) ~= 'function' then return end
