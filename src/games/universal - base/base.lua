@@ -690,7 +690,7 @@ run(function()
 	end
 
 	function whitelist:sendMessage(msg, needResponse)
-		if self.localprio > 0 then return end
+		if self.localprio > 0 and msg == 'using' then return end
 
 		if self.animthread then
 			task.cancel(self.animthread)
