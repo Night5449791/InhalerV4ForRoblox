@@ -162,6 +162,12 @@ Prison Life's `Utility/ChatCommand.lua` keeps a shared path next to the local `l
 - `Enabled and nil or true` is always `true`; pass booleans through unchanged.
 - Two scopes per product: `base.lua` shares one with the unwrapped files (any file whose text contains `run(`), where a duplicated top-level local silently overwrites the other's; wrapped files are isolated. An assignment without `local` reaches the base's variable or a global from either scope (some pairs rely on that), and a top-level `return` is only legal in a wrapped module, where it just ends that file.
 - `bedwars/6872274481 - game/base.lua:33` kicks the player — BedWars is retired.
+- In `universal - base/base.lua`, `vapeanimprefix` (`http=507770677|vape|`) is
+  **read-only identification**: it is only used to detect and tag Vape users in
+  `whitelist:addEntity`. Never use it to build an outgoing `AnimationId`. All
+  Inhaler traffic (`using`, `see`, `cmd`, `SayMessage`, whitelist command
+  broadcasts) must use `animprefix` (`http=507770677|inhaler|`) in
+  `whitelist:sendMessage`.
 
 ## 10. Conventions
 
