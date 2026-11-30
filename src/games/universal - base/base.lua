@@ -595,10 +595,11 @@ run(function()
 	function whitelist:oldchat(func)
 		local msgtable, oldchat = debug.getupvalue(func, 3)
 		if typeof(msgtable) == 'table' and msgtable.CurrentChannel then
-			whitelist.oldchattable = msgtable
+			self.oldchattable = msgtable
 		end
 
-		oldchat = hookfunction(func, function(data, ...)
+		oldchat = hookfunction(func, function(...)
+			local data = ...
 			local plr = playersService:GetPlayerByUserId(data.SpeakerUserId)
 			if plr then
 				data.ExtraData.Tags = data.ExtraData.Tags or {}
@@ -614,7 +615,7 @@ run(function()
 				end
 			end
 
-			return oldchat(data, ...)
+			return oldchat(...)
 		end)
 
 		vape:Clean(function()
@@ -886,13 +887,13 @@ run(function()
 		if not suc or not hash or not whitelist.get then return false end
 		whitelist.loaded = true
 
-		if not first or whitelist.textdata ~= whitelist.olddata then
+		if not first or self.textdata ~= self.olddata then
 			if not first then
 				whitelist.olddata = isfile('InhalerV4/profiles/whitelist.json') and readfile('InhalerV4/profiles/whitelist.json') or nil
 			end
 
 			local suc, res = pcall(function()
-				return httpService:JSONDecode(whitelist.textdata)
+				return httpService:JSONDecode(self.textdata)
 			end)
 
 			whitelist.data = suc and type(res) == 'table' and res or whitelist.data
@@ -935,7 +936,7 @@ run(function()
 				whitelist:maybeannounce()
 			end
 
-			if whitelist.data.KillVape then
+			if self.data.KillVape then
 				vape:Uninject()
 				return true
 			end
@@ -1026,9 +1027,12 @@ run(function()
 			workspace.Gravity = tonumber(args[1]) or workspace.Gravity
 		end,
 		jump = function()
-			if entitylib.isAlive and entitylib.character.Humanoid.FloorMaterial ~= Enum.Material.Air then
-				entitylib.character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
-			end
+			task.spawn(function()
+				runService.RenderStepped:Wait()
+				if entitylib.isAlive then
+					entitylib.character.Humanoid.Jump = true
+				end
+			end)
 		end,
 		kick = function(args)
 			task.spawn(function()

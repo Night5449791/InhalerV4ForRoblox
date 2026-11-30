@@ -57,7 +57,13 @@ local function ReloadHook(...)
 		local obj = jb.InventoryItemBinder:Get(self.inventoryItemValue)
 		if obj then
 			shootAndReload = self.IsShooting and self.Config.FireAuto
-			obj:AttemptDrop()
+			if (self.inventoryItemValue:GetAttribute('AmmoCurrentLocal') or 1) <= 0 then
+				task.defer(function()
+					obj:AttemptDrop()
+				end)
+			else
+				obj:AttemptDrop()
+			end
 		end
 
 		return
@@ -115,13 +121,16 @@ GunModifications = vape.Categories.Blatant:CreateModule({
 	Function = function(callback)
 		if callback then
 			if Hitscan.Enabled then
-				oldBulletUpdate = hookfunction(jb.BulletEmitter.Update, function(...)
+				oldBulletFire = hookfunction(jb.BulletEmitter.Emit, function(...)
 					local self = ...
 					if self.Local then
+						local res = table.pack(oldBulletFire(...))
 						self.LastUpdate = tick() - self.LifeSpan
+						self:Update()
+						return unpack(res, 1, res.n)
 					end
 
-					return oldBulletUpdate(...)
+					return oldBulletFire(...)
 				end)
 			end
 
@@ -152,9 +161,9 @@ GunModifications = vape.Categories.Blatant:CreateModule({
 				task.spawn(ModifyGun, equipped)
 			end
 		else
-			if oldBulletUpdate then
-				restorefunction(jb.BulletEmitter.Update)
-				oldBulletUpdate = nil
+			if oldBulletFire then
+				restorefunction(jb.BulletEmitter.Emit)
+				oldBulletFire = nil
 			end
 
 			if oldequip then

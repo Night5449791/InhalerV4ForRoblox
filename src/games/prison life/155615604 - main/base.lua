@@ -313,7 +313,7 @@ run(function()
 		return true
 	end
 
-	entitylib.isVulnerable = function(entity, attackCheck, skipCheck)
+	entitylib.isVulnerable = function(entity, attackCheck, skipCheck, teamBlacklist)
 		if attackCheck and not skipCheck and lplr.Team == teams.Guards and entity.Player.Team == teams.Inmates and not entity.Character:GetAttribute('Hostile') then
 			return false
 		end

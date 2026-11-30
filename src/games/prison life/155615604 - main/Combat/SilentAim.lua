@@ -1,6 +1,7 @@
 run(function()
 	local SilentAim
 	local Target
+	local TeamBlacklist
 	local Mode
 	local Range
 	local HitChance
@@ -14,6 +15,8 @@ run(function()
 	local CircleTransparency
 	local CircleFilled
 	local CircleObject
+	local blacklist = {}
+	local toggles = {}
 	local rand = Random.new()
 	local old
 	local hooked
@@ -79,6 +82,7 @@ run(function()
 			AttackCheck = attackcheck,
 			Wallcheck = Target.Walls.Enabled and true or nil,
 			Wallbang = Wallbang.Enabled and entitylib.character.RootPart.Position or nil,
+			TeamBlacklist = TeamBlacklist.Enabled and blacklist,
 			Part = targetPart,
 			Origin = origin,
 			Players = Target.Players.Enabled,
@@ -189,6 +193,7 @@ run(function()
 								AttackCheck = not taser,
 								Wallcheck = Target.Walls.Enabled and true or nil,
 								Wallbang = Wallbang.Enabled and entitylib.character.RootPart.Position or nil,
+							TeamBlacklist = TeamBlacklist.Enabled and blacklist,
 								Part = 'Head',
 								Origin = headPosition,
 								Players = Target.Players.Enabled
@@ -304,6 +309,25 @@ run(function()
 		Name = 'Wallbang',
 		Tooltip = 'Allow you to shoot people through walls when specific conditions are met.\n(If the entity has a valid hitbox position exposed, if the shoot position can be moved past walls (eg hugging walls) or if the target is stuck inside geometry)'
 	})
+	TeamBlacklist = SilentAim:CreateToggle({
+		Name = 'Team Blacklist',
+		Function = function(callback)
+			for _, toggle in toggles do
+				toggle.Object.Visible = callback
+			end
+		end,
+		Tooltip = 'Ignore teams that are toggled'
+	})
+	for _, team in {'Criminals', 'Inmates', 'Guards'} do
+		toggles[team] = SilentAim:CreateToggle({
+			Name = 'Ignore '..team,
+			Function = function(callback)
+				blacklist[team] = callback
+			end,
+			Darker = true,
+			Visible = false
+		})
+	end
 	SilentAim:CreateToggle({
 		Name = 'Range Circle',
 		Function = function(callback)

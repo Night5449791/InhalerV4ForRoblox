@@ -6,7 +6,8 @@ local component = {
 	Index = getTableSize(vape.Modules),
 	Name = props.Name,
 	Options = {},
-	Visible = true
+	Visible = true,
+	Dev = props.Dev
 }
 
 local isHover = false

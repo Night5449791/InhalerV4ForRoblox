@@ -57,7 +57,7 @@ local Spring = {}
 local InfNitro = {Enabled = false}
 local LazerGodmode = {Enabled = false}
 local InvTracker = {Inventories = {}, Connections = {}}
-local oldBulletUpdate
+local oldBulletFire
 local aimTimer, shootTimer, aimVec = os.clock(), os.clock()
 local getInCallback
 
@@ -716,7 +716,7 @@ run(function()
 		lplr.PlayerScripts.LocalScript,
 		replicatedStorage.Game.Paraglide
 	}, {
-		Action3 = 'Pickup',
+		AttemptBreakout = 'Breakout',
 		beginArrestHold = 'ArrestBegin',
 		finishArrestHold = 'ArrestEnd',
 		attemptPunch = 'Punch',
@@ -730,9 +730,9 @@ run(function()
 		Gun = 'PopTires',
 		GunShopUI = 'UnequipItem',
 		GunShopUI1 = 'EquipItem',
-		LocalScript4 = 'LookAngle',
 		LocalScript = 'SelfDamage',
 		LocalScript2 = '',
+		LocalScript4 = 'LookAngle',
 		onPressed = 'FlipVehicle',
 		OnJump = 'GetOut',
 		OnJump1 = 'GetOut',
@@ -779,6 +779,7 @@ run(function()
 
 	local arrests = sessioninfo:AddItem('Arrested')
 	local moneymade = sessioninfo:AddItem('Money Made', 0, toMoney, true)
+
 	sessioninfo:AddItem('Mansion Invites', 0, function()
 		return lplr:GetAttribute('MansionInvites') or 0
 	end, false)
