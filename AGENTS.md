@@ -63,6 +63,7 @@ Products and module counts:
 | `skywars voxel/8768229691 - skywars game` | 16 · 5 redirects |
 | `frontlines/5938036553 - game` | 15 · 3 redirects |
 | `1.8arena/77790193039862 - game` | 15 · 1 redirect |
+| `mobile sword fight/9377953133 - game` | 1 |
 | `blocktales/16483433878 - blocktales` | 14 · 1 redirect |
 | `bridge duel/139566161526375 - game` | 13 |
 | `redliner/115875349872417 - game` | 12 · 2 redirects |
