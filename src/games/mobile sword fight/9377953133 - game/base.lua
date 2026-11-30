@@ -44,15 +44,6 @@ local whitelist = vape.Libraries.whitelist
 local Remotes = {}
 
 run(function()
-	if typeof(getactorthreads) == 'function' then
-		local ok, threads = pcall(getactorthreads)
-		if ok and type(threads) == 'table' then
-			for _, thread in threads do
-				pcall(task.cancel, thread)
-			end
-		end
-	end
-
 	if not replicatedStorage then return end
 
 	for _, name in {'SwordSwingRemote', 'HFR', 'HR', 'Equip', 'Duel', 'EvalRemote', 'Message'} do
