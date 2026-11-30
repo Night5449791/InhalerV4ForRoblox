@@ -283,7 +283,7 @@ local whitelist = {
 	threads = {},
 	mlist = {},
 	vapeanimprefix = 'http=507770677|vape|',
-	animprefix = 'http=507770677|inhaler|',
+	animprefix = 'http=464253784|inhaler|',
 	data = {WhitelistedUsers = {}},
 	announced = (function()
 		local ok, value = pcall(readfile, 'InhalerV4/profiles/announcement.txt')
@@ -660,7 +660,7 @@ run(function()
 
 										if self:get(plr) == 0 then
 											self.customtags[plr.Name] = {{
-												text = prefix == self.vapeanimprefix and 'VAPE USER' or 'INHALER USER',
+												text = prefix == self.vapeanimprefix and 'Vape User' or 'Inhaler User',
 												color = Color3.new(1, 1, 0)
 											}}
 										end
