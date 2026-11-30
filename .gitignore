@@ -6,3 +6,4 @@ UPDATES.md
 __pycache__/*
 .codebuddy
 .vscode
+README/vape.identify.lua
