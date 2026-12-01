@@ -157,7 +157,7 @@ local function scan()
 	end
 end
 
-HallOfMirrors = vape.Categories.Render:CreateModule({
+HallOfMirrors = vape.Legit:CreateModule({
 	Name = 'HallOfMirrors',
 	Function = function(callback)
 		if callback then
