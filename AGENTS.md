@@ -56,7 +56,7 @@ Products and module counts:
 
 | Product | Modules |
 |---|---|
-| `universal - base` → `universal.lua` (always loaded) | 55 |
+| `universal - base` → `universal.lua` (always loaded) | 56 |
 | `bedwars/6872274481 - game` (retired) / `6872265039 - lobby` | 69 / 2 · 2 redirects |
 | `prison life/155615604 - main` | 40 · 1 redirect |
 | `jailbreak/606849621 - main` | 26 · 2 redirects |
