@@ -291,12 +291,6 @@ entitylib.addEntity = function(char, plr, teamfunc, spawntime)
 				table.insert(entitylib.List, entity)
 				entitylib.Events.EntityAdded:Fire(entity)
 			end
-
-			if workspace.StreamingEnabled then
-				table.insert(entity.Connections, humrootpart.Destroying:Once(function()
-					entitylib.removeEntity(char, plr == lplr)
-				end))
-			end
 		end
 
 		entitylib.EntityThreads[char] = nil

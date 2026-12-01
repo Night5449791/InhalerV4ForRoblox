@@ -327,7 +327,7 @@ run(function()
 		Util = require(lplr.PlayerScripts.Combat.Util),
 		UIState = require(lplr.PlayerScripts.UI.State),
 		WeaponIcon = debug.getupvalue(rawget(require(lplr.PlayerScripts.UI.WeaponIcon), 'Init'), 5),
-		WeaponRedraw = debug.getupvalue(debug.getupvalue(debug.getupvalue(rawget(require(lplr.PlayerScripts.UI.WeaponIcon), 'Init'), 5), 3), 8)
+		WeaponRedraw = debug.getupvalue(debug.getupvalue(rawget(require(lplr.PlayerScripts.UI.WeaponIcon), 'Init'), 5), 4)
 	}
 
 	local cIndex = debug.getupvalue(rawget(tribes.CombatController, 'Equip'), 11)

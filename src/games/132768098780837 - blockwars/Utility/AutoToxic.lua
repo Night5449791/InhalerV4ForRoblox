@@ -84,8 +84,8 @@ end
 pcall(function()
 	for _, group in textChatService:GetPresetsAsync().categoryGroups do
 		for _, category in group.categories do
-			for _, message in category.messages do
-				Presets[message.value] = message.presetId
+			for _, message in category.contents do
+				Presets[message.text] = message.presetId
 			end
 		end
 	end

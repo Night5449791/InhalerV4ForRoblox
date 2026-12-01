@@ -299,7 +299,7 @@ CasinoVault = AutoSolve:CreateToggle({
 		end
 	end,
 	Default = true,
-	Tooltip = 'Automatically complete the crack minigame at the casino vault doors.'
+	Tooltip = 'Automatically complete the crack minigame with casino vault doors.'
 })
 PowerplantFlow = AutoSolve:CreateToggle({
 	Name = 'Powerplant Flow',
@@ -310,5 +310,5 @@ PowerplantFlow = AutoSolve:CreateToggle({
 		end
 	end,
 	Default = true,
-	Tooltip = 'Automatically complete the puzzle flow minigame at the powerplant entrance.\n(big thanks to Stonifam for the solver implementation)'
+	Tooltip = 'Automatically complete the puzzle flow minigame at the powerplant and oil rig.\n(big thanks to Stonifam for the solver implementation)'
 })
