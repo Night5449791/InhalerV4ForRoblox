@@ -1,7 +1,7 @@
 local HallOfMirrors
 local Mode
 local Texture
-local Glass
+local Material
 
 local originals = setmetatable({}, {
 	__mode = 'k'
@@ -10,6 +10,8 @@ local skyOriginals = setmetatable({}, {
 	__mode = 'k'
 })
 local homContent
+local homContentGhost
+local ghosting
 local scanToken = 0
 local skyFaces = {'SkyboxBk', 'SkyboxDn', 'SkyboxFt', 'SkyboxLf', 'SkyboxRt', 'SkyboxUp'}
 local homMesh = 'rbxassetid://77792558956573'
@@ -22,7 +24,7 @@ local function getTextureId()
 	return success and asset or value
 end
 
-local function createHomContent()
+local function bakeHomContent(alpha)
 	local source = assetService:CreateMeshPartAsync(homMesh)
 	local mesh = assetService:CreateEditableMeshAsync(source.MeshContent, {
 		FixedSize = false
@@ -30,7 +32,7 @@ local function createHomContent()
 	source:Destroy()
 
 	for _, face in mesh:GetFaces() do
-		local color = mesh:AddColor(Color3.new(255, 255, 255), 0)
+		local color = mesh:AddColor(Color3.new(255, 255, 255), alpha)
 		for _, vertex in mesh:GetFaceVertices(face) do
 			mesh:SetVertexFaceColor(vertex, face, color)
 		end
@@ -39,6 +41,34 @@ local function createHomContent()
 	local _, content = assetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 	mesh:Destroy()
 	return content
+end
+
+local function supportsGhosting()
+	if ghosting ~= nil then return ghosting end
+
+	local success, technology = pcall(function()
+		return lightingService.Technology
+	end)
+	ghosting = success and technology ~= Enum.Technology.Legacy
+	return ghosting
+end
+
+local function getHomContent()
+	local alpha = supportsGhosting() and 0 or 0.5
+
+	if alpha == 0 then
+		if homContentGhost == nil then
+			local success, content = pcall(bakeHomContent, 0)
+			homContentGhost = success and content or false
+		end
+		return homContentGhost
+	end
+
+	if homContent == nil then
+		local success, content = pcall(bakeHomContent, 0.5)
+		homContent = success and content or false
+	end
+	return homContent
 end
 
 local function store(part)
@@ -54,13 +84,10 @@ local function store(part)
 end
 
 local function makeHomMesh(part)
-	if homContent == nil then
-		local success, content = pcall(createHomContent)
-		homContent = success and content or false
-	end
+	local content = getHomContent()
 
 	local success, source = pcall(function()
-		return assetService:CreateMeshPartAsync(homContent or homMesh)
+		return assetService:CreateMeshPartAsync(content or homMesh)
 	end)
 
 	if not success or not source then return end
@@ -75,11 +102,12 @@ local function makeHomMesh(part)
 	end)
 	source:Destroy()
 
-	if Glass.Enabled then
-		part.Material = Enum.Material.Glass
-		part.Transparency = 0.011
-		part.Reflectance = 1
-	end
+	pcall(function()
+		local glass = Material.Value == 'Glass'
+		part.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
+		part.Transparency = supportsGhosting() and 0.011 or 0
+		part.Reflectance = glass and 1 or 0
+	end)
 end
 
 local function storeSky(sky)
@@ -171,13 +199,12 @@ local function makeObject(obj, texture)
 			}
 		end
 
-		if Glass.Enabled then
-			pcall(function()
-				obj.Material = Enum.Material.Glass
-				obj.Transparency = 0.011
-				obj.Reflectance = 1
-			end)
-		end
+		pcall(function()
+			local glass = Material.Value == 'Glass'
+			obj.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
+			obj.Transparency = supportsGhosting() and 0.011 or 0
+			obj.Reflectance = glass and 1 or 0
+		end)
 	end
 end
 
@@ -260,7 +287,7 @@ HallOfMirrors = vape.Legit:CreateModule({
 			restore()
 		end
 	end,
-	Tooltip = 'Applies the hall of mirrors effect to MeshParts or replaces the skybox textures.'
+	Tooltip = 'Applies the hall of mirrors, ghosting, or unlit effect to meshes or replaces the skybox textures.'
 })
 Mode = HallOfMirrors:CreateDropdown({
 	Name = 'Mode',
@@ -277,10 +304,9 @@ Texture = HallOfMirrors:CreateTextBox({
 		end
 	end
 })
-Glass = HallOfMirrors:CreateToggle({
-	Name = 'Glass Material',
-	Default = true,
-	Tooltip = 'Uses Glass on converted MeshParts.',
+Material = HallOfMirrors:CreateDropdown({
+	Name = 'Material',
+	List = {'Glass', 'ForceField'},
 	Function = refresh
 })
 HallOfMirrors:Clean(restore)
