@@ -11,35 +11,74 @@ local skyOriginals = setmetatable({}, {
 })
 local homContent
 local homContentGhost
+local homSource
+local homSourceGhost
 local ghosting
+local textureCache
 local scanToken = 0
+local scanThread
 local skyFaces = {'SkyboxBk', 'SkyboxDn', 'SkyboxFt', 'SkyboxLf', 'SkyboxRt', 'SkyboxUp'}
+local skyProperties = {
+	'CelestialBodiesShown',
+	'SkyboxBk',
+	'SkyboxDn',
+	'SkyboxFt',
+	'SkyboxLf',
+	'SkyboxRt',
+	'SkyboxUp'
+}
+local meshProperties = {
+	'MeshId',
+	'TextureID',
+	'Material',
+	'Transparency',
+	'Reflectance'
+}
+local specialMeshProperties = {'MeshId', 'TextureId'}
+local decalProperties = {'Texture'}
+local surfaceProperties = {'ColorMap'}
+local partProperties = {'Material', 'Transparency', 'Reflectance'}
 local homMesh = 'rbxassetid://77792558956573'
 
 local function getTextureId()
 	local value = Texture.Value
-	if value == '' or value:find('rbxasset') then return value end
+	if textureCache and textureCache.value == value then return textureCache.id end
 
-	local success, asset = pcall(getcustomasset, value)
-	return success and asset or value
+	local id = value
+	if value ~= '' and not value:find('rbxasset') and typeof(getcustomasset) == 'function' then
+		local success, asset = pcall(getcustomasset, value)
+		if success and asset then id = asset end
+	end
+
+	textureCache = {
+		value = value,
+		id = id
+	}
+
+	return id
 end
 
 local function bakeHomContent(alpha)
-	local source = assetService:CreateMeshPartAsync(homMesh)
-	local mesh = assetService:CreateEditableMeshAsync(source.MeshContent, {
-		FixedSize = false
-	})
-	source:Destroy()
+	local success, content = pcall(function()
+		local source = assetService:CreateMeshPartAsync(homMesh)
+		local mesh = assetService:CreateEditableMeshAsync(source.MeshContent, {
+			FixedSize = false
+		})
+		source:Destroy()
 
-	for _, face in mesh:GetFaces() do
-		local color = mesh:AddColor(Color3.new(255, 255, 255), alpha)
-		for _, vertex in mesh:GetFaceVertices(face) do
-			mesh:SetVertexFaceColor(vertex, face, color)
+		local color = mesh:AddColor(Color3.new(1, 1, 1), alpha)
+		for _, face in mesh:GetFaces() do
+			for _, vertex in mesh:GetFaceVertices(face) do
+				mesh:SetVertexFaceColor(vertex, face, color)
+			end
 		end
-	end
 
-	local _, content = assetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-	mesh:Destroy()
+		local _, content = assetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+		mesh:Destroy()
+		return content
+	end)
+
+	if not success then return end
 	return content
 end
 
@@ -53,79 +92,71 @@ local function supportsGhosting()
 	return ghosting
 end
 
-local function getHomContent()
-	local alpha = supportsGhosting() and 0 or 0.5
+local function getHomSource()
+	local ghost = supportsGhosting()
+	local cached = ghost and homSourceGhost or homSource
+	if cached then return cached end
 
-	if alpha == 0 then
+	local content
+	if ghost then
 		if homContentGhost == nil then
-			local success, content = pcall(bakeHomContent, 0)
-			homContentGhost = success and content or false
+			homContentGhost = bakeHomContent(0) or false
 		end
-		return homContentGhost
+		content = homContentGhost
+	else
+		if homContent == nil then
+			homContent = bakeHomContent(0.5) or false
+		end
+		content = homContent
 	end
-
-	if homContent == nil then
-		local success, content = pcall(bakeHomContent, 0.5)
-		homContent = success and content or false
-	end
-	return homContent
-end
-
-local function store(part)
-	if originals[part] then return end
-
-	originals[part] = {
-		MeshId = part.MeshId,
-		TextureID = part.TextureID,
-		Material = part.Material,
-		Transparency = part.Transparency,
-		Reflectance = part.Reflectance
-	}
-end
-
-local function makeHomMesh(part)
-	local content = getHomContent()
 
 	local success, source = pcall(function()
 		return assetService:CreateMeshPartAsync(content or homMesh)
 	end)
 
 	if not success or not source then return end
-	if tostring(part.MeshContent) == tostring(source.MeshContent) then
-		source:Destroy()
-		return
+
+	if ghost then
+		homSourceGhost = source
+	else
+		homSource = source
 	end
 
-	store(part)
-	pcall(function()
-		part:ApplyMesh(source)
-	end)
-	source:Destroy()
-
-	pcall(function()
-		local glass = Material.Value == 'Glass'
-		part.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
-		part.Transparency = supportsGhosting() and 0.011 or 0
-		part.Reflectance = glass and 1 or 0
-	end)
+	return source
 end
 
-local function storeSky(sky)
-	if skyOriginals[sky] then return end
+local function store(target, obj, properties)
+	if target[obj] then return end
 
-	skyOriginals[sky] = {
-		CelestialBodiesShown = sky.CelestialBodiesShown,
-		SkyboxBk = sky.SkyboxBk,
-		SkyboxDn = sky.SkyboxDn,
-		SkyboxFt = sky.SkyboxFt,
-		SkyboxLf = sky.SkyboxLf,
-		SkyboxRt = sky.SkyboxRt,
-		SkyboxUp = sky.SkyboxUp
-	}
+	local data = {}
+	for _, property in properties do
+		data[property] = obj[property]
+	end
+	target[obj] = data
+end
+
+local function applyMaterial(obj)
+	local glass = Material.Value == 'Glass'
+	obj.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
+	obj.Transparency = supportsGhosting() and 0.011 or 0
+	obj.Reflectance = glass and 1 or 0
+end
+
+local function makeHomMesh(part)
+	local source = getHomSource()
+	if not source then return end
+	if tostring(part.MeshContent) == tostring(source.MeshContent) then return end
+
+	store(originals, part, meshProperties)
+	if not pcall(function()
+		part:ApplyMesh(source)
+	end) then return end
+
+	pcall(applyMaterial, part)
 end
 
 local function applySky(sky, texture)
-	storeSky(sky)
+	store(skyOriginals, sky, skyProperties)
 	sky.CelestialBodiesShown = false
 
 	for _, face in skyFaces do
@@ -135,22 +166,18 @@ end
 
 local function restore()
 	for obj, data in originals do
-		if obj.Parent then
-			for property, value in data do
-				pcall(function()
-					obj[property] = value
-				end)
-			end
+		for property, value in data do
+			pcall(function()
+				obj[property] = value
+			end)
 		end
 	end
 
 	for sky, data in skyOriginals do
-		if sky.Parent then
-			for property, value in data do
-				pcall(function()
-					sky[property] = value
-				end)
-			end
+		for property, value in data do
+			pcall(function()
+				sky[property] = value
+			end)
 		end
 	end
 
@@ -162,97 +189,90 @@ local function makeObject(obj, texture)
 	if obj:IsA('MeshPart') then
 		makeHomMesh(obj)
 	elseif obj:IsA('SpecialMesh') then
-		if not originals[obj] then
-			originals[obj] = {
-				MeshId = obj.MeshId,
-				TextureId = obj.TextureId
-			}
-		end
+		store(originals, obj, specialMeshProperties)
 		pcall(function()
 			obj.MeshId = homMesh
 			obj.TextureId = texture
 		end)
 	elseif obj:IsA('Decal') or obj:IsA('Texture') then
-		if not originals[obj] then
-			originals[obj] = {
-				Texture = obj.Texture
-			}
-		end
+		store(originals, obj, decalProperties)
 		pcall(function()
 			obj.Texture = texture
 		end)
 	elseif obj:IsA('SurfaceAppearance') then
-		if not originals[obj] then
-			originals[obj] = {
-				ColorMap = obj.ColorMap
-			}
-		end
+		store(originals, obj, surfaceProperties)
 		pcall(function()
 			obj.ColorMap = texture
 		end)
 	elseif obj:IsA('BasePart') then
-		if not originals[obj] then
-			originals[obj] = {
-				Material = obj.Material,
-				Transparency = obj.Transparency,
-				Reflectance = obj.Reflectance
-			}
-		end
-
-		pcall(function()
-			local glass = Material.Value == 'Glass'
-			obj.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
-			obj.Transparency = supportsGhosting() and 0.011 or 0
-			obj.Reflectance = glass and 1 or 0
-		end)
+		store(originals, obj, partProperties)
+		pcall(applyMaterial, obj)
 	end
+end
+
+local function query(container, class)
+	local success, objects = pcall(function()
+		return container:QueryDescendants(class)
+	end)
+
+	if not success or type(objects) ~= 'table' then
+		success, objects = pcall(container.GetDescendants, container)
+	end
+
+	if success and type(objects) == 'table' then return objects end
 end
 
 local function scan()
 	scanToken = scanToken + 1
 	local token = scanToken
+	local mode = Mode.Value
 	local texture = getTextureId()
-	local meshes = Mode.Value == 'Meshes' or Mode.Value == 'Everything'
-	local sky = Mode.Value == 'Skybox' or Mode.Value == 'Everything'
+	local meshes = mode == 'Meshes' or mode == 'Everything'
+	local sky = mode == 'Skybox' or mode == 'Everything'
 
-	if meshes then
-		local success, objects = pcall(function()
-			return workspace:QueryDescendants('MeshPart, SpecialMesh, Decal, Texture, SurfaceAppearance, BasePart')
-		end)
+	scanThread = task.spawn(function()
+		if meshes then
+			local objects = query(workspace, 'MeshPart, SpecialMesh, Decal, Texture, SurfaceAppearance, BasePart')
+			if objects then
+				for index = 1, #objects do
+					if scanToken ~= token then return end
 
-		if not success or type(objects) ~= 'table' then
-			success, objects = pcall(workspace.GetDescendants, workspace)
-		end
-
-		if success and type(objects) == 'table' then
-			for index = 1, #objects do
-				if scanToken ~= token then return end
-
-				pcall(makeObject, objects[index], texture)
-				if index % 25 == 0 then
-					task.wait()
+					pcall(makeObject, objects[index], texture)
+					if index % 25 == 0 then
+						task.wait()
+					end
 				end
 			end
 		end
-	end
 
-	if sky then
-		local success, skies = pcall(function()
-			return lightingService:QueryDescendants('Sky')
-		end)
+		if sky then
+			local skies = query(lightingService, 'Sky')
+			if skies then
+				for index = 1, #skies do
+					if scanToken ~= token then return end
 
-		if not success or type(skies) ~= 'table' then
-			success, skies = pcall(lightingService.GetDescendants, lightingService)
-		end
-
-		if success and type(skies) == 'table' then
-			for _, obj in skies do
-				if obj:IsA('Sky') then
-					pcall(applySky, obj, texture)
+					local obj = skies[index]
+					if obj:IsA('Sky') then
+						pcall(applySky, obj, texture)
+					end
+					if index % 25 == 0 then
+						task.wait()
+					end
 				end
 			end
 		end
+	end)
+end
+
+local function stop()
+	scanToken = scanToken + 1
+	if scanThread then
+		if coroutine.status(scanThread) ~= 'dead' then
+			pcall(task.cancel, scanThread)
+		end
+		scanThread = nil
 	end
+	restore()
 end
 
 local function refresh()
@@ -283,8 +303,7 @@ HallOfMirrors = vape.Legit:CreateModule({
 			HallOfMirrors:Clean(lightingService.DescendantAdded:Connect(descendantAdded))
 			scan()
 		else
-			scanToken = scanToken + 1
-			restore()
+			stop()
 		end
 	end,
 	Tooltip = 'Applies the hall of mirrors, ghosting, or unlit effect to meshes or replaces the skybox textures.'
@@ -309,4 +328,4 @@ Material = HallOfMirrors:CreateDropdown({
 	List = {'Glass', 'ForceField'},
 	Function = refresh
 })
-HallOfMirrors:Clean(restore)
+HallOfMirrors:Clean(stop)
