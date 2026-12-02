@@ -368,20 +368,21 @@ local function rejoinServer()
 	enableModule('Rejoin')
 end
 
-local function startFling(args)
+local function startFling(kickMode, args)
 	if not options.Fling.Enabled then return end
 
 	local module = vape.Modules and vape.Modules.FlingExploit
 	local targetMode = module and module.Options.Mode
+	local kickOption = module and module.Options.KickMode
 	local list = module and module.Options.Targets
-	if not (targetMode and list) then
+	if not (targetMode and kickOption and list) then
 		notif('ChatCommand', 'FlingExploit is not available in this game.', 5, 'warning')
 		return
 	end
 
 	local text = argument(args)
 	if not text then
-		notif('ChatCommand', 'Usage: .kick <plr/all>', 5, 'warning')
+		notif('ChatCommand', 'Usage: .'..kickMode:lower()..' <plr/all>', 5, 'warning')
 		return
 	end
 
@@ -400,6 +401,11 @@ local function startFling(args)
 		targetMode:SetValue(mode)
 	end
 
+	if kickOption.Value ~= kickMode then
+		kickOption:SetValue(kickMode)
+		changed = true
+	end
+
 	if player and (#list.List ~= 1 or list.List[1] ~= player.Name or #list.ListEnabled ~= 1 or list.ListEnabled[1] ~= player.Name) then
 		table.clear(list.List)
 		table.clear(list.ListEnabled)
@@ -414,7 +420,7 @@ local function startFling(args)
 		module:Toggle()
 	end
 
-	notif('ChatCommand', 'Flinging '..(player and player.DisplayName or 'everyone')..'.', 5)
+	notif('ChatCommand', (kickMode == 'Forcekick' and 'Force-kicking ' or 'Flinging ')..(player and player.DisplayName or 'everyone')..'.', 5)
 end
 
 local teamAliases = {
@@ -431,8 +437,9 @@ local function startFlingTeam(args)
 
 	local module = vape.Modules and vape.Modules.FlingExploit
 	local targetMode = module and module.Options.Mode
+	local kickOption = module and module.Options.KickMode
 	local list = module and module.Options.Targets
-	if not (targetMode and list) then
+	if not (targetMode and kickOption and list) then
 		notif('ChatCommand', 'FlingExploit is not available in this game.', 5, 'warning')
 		return
 	end
@@ -470,6 +477,10 @@ local function startFlingTeam(args)
 
 	if targetMode.Value ~= 'Individual' then
 		targetMode:SetValue('Individual')
+	end
+
+	if kickOption.Value ~= 'Fling' then
+		kickOption:SetValue('Fling')
 	end
 
 	if module.Enabled then
@@ -638,8 +649,9 @@ local commands = {
 	rj = rejoinServer,
 	rejoin = rejoinServer,
 
-	kick = startFling,
-	bang = startFling,
+	kick = function(args) startFling('Fling', args) end,
+	fling = function(args) startFling('Fling', args) end,
+	fkick = function(args) startFling('Forcekick', args) end,
 	flingteam = startFlingTeam,
 
 	lp = loadProfile,
@@ -663,7 +675,7 @@ local toggles = {
 	end},
 	{Name = 'Rejoin', Tooltip = '.rj\n.rejoin'},
 	{Name = 'ServerHop', Tooltip = '.hop\n.serverhop'},
-	{Name = 'Fling', Tooltip = '.kick / ;bang <plr/all> flings the target with a vehicle seat\n.flingteam <c/i/g> flings every criminal, inmate or guard'},
+	{Name = 'Fling', Tooltip = '.kick/.fling <plr/all> flings the target with a vehicle seat\n.fkick <plr/all> force-kicks the target out of the map\n.flingteam <c/i/g> flings every criminal, inmate or guard'},
 	{Name = 'LoadProfile', Tooltip = '.lp/.loadprofile <name>\n.lp lists every profile'},
 	{Name = 'ReloadVape', Tooltip = '.reload'},
 	{Name = 'Whitelist', Tooltip = '.wl/.whitelist <plr>\n.unwl/.unwhitelist <plr>\n.bulkwl/.bulkwhitelist <name> whitelists everyone matching the name, name* matches any prefix'},

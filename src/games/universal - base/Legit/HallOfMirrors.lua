@@ -5,21 +5,42 @@ local Material
 
 local homMesh = 'rbxassetid://77792558956573'
 local skyFaces = {'SkyboxBk', 'SkyboxDn', 'SkyboxFt', 'SkyboxLf', 'SkyboxRt', 'SkyboxUp'}
-local viewRange = 900
-local rebuildRange = 400
-local maxClones = 700
-local clones = setmetatable({}, {
+local skyProperties = {
+	'CelestialBodiesShown',
+	'SkyboxBk',
+	'SkyboxDn',
+	'SkyboxFt',
+	'SkyboxLf',
+	'SkyboxRt',
+	'SkyboxUp'
+}
+local meshProperties = {
+	'MeshId',
+	'TextureID',
+	'Material',
+	'Transparency',
+	'Reflectance'
+}
+local specialMeshProperties = {'MeshId', 'TextureId'}
+local decalProperties = {'Texture'}
+local surfaceProperties = {'ColorMap'}
+local partProperties = {'Material', 'Transparency', 'Reflectance'}
+local viewRange = 1200
+local rebuildRange = 300
+local chunkSize = 300
+local originals = setmetatable({}, {
 	__mode = 'k'
 })
-local cloneCount = 0
-local ghosting
+local skyOriginals = setmetatable({}, {
+	__mode = 'k'
+})
+local candidates = {}
+local cursor = 1
+local camPosition
+local homSource
 local textureCache
-local scanPosition
-local scanToken = 0
-local scanThread
-local frame
-local holder
-local sky
+local ghosting
+local thread
 
 local function getTextureId()
 	local value = Texture.Value
@@ -53,11 +74,14 @@ local function getAlpha()
 	return supportsGhosting() and 0.011 or 0
 end
 
-local function applyMaterial(obj)
-	local glass = Material.Value == 'Glass'
-	obj.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
-	obj.Transparency = getAlpha()
-	obj.Reflectance = glass and 1 or 0
+local function store(target, obj, properties)
+	if target[obj] then return end
+
+	local data = {}
+	for _, property in properties do
+		data[property] = obj[property]
+	end
+	target[obj] = data
 end
 
 local function query(container, class)
@@ -72,175 +96,193 @@ local function query(container, class)
 	if success and type(objects) == 'table' then return objects end
 end
 
-local function removeClone(part)
-	local clone = clones[part]
-	if not clone then return end
+local function getHomSource()
+	if homSource then return homSource end
 
-	clones[part] = nil
-	cloneCount = cloneCount - 1
-	clone:Destroy()
+	local success, source = pcall(function()
+		return assetService:CreateMeshPartAsync(homMesh)
+	end)
+
+	if success and source then
+		homSource = source
+	end
+
+	return homSource
 end
 
-local function prune(position, distance)
-	for part in clones do
-		if (part.Position - position).Magnitude > distance then
-			removeClone(part)
+local function applyMaterial(obj)
+	local glass = Material.Value == 'Glass'
+	obj.Material = glass and Enum.Material.Glass or Enum.Material.ForceField
+	obj.Transparency = getAlpha()
+	obj.Reflectance = glass and 1 or 0
+end
+
+local function makeHomMesh(part)
+	local source = getHomSource()
+	if not source then return end
+	if tostring(part.MeshContent) == tostring(source.MeshContent) then return end
+
+	store(originals, part, meshProperties)
+	if not pcall(function()
+		part:ApplyMesh(source)
+	end) then return end
+
+	pcall(applyMaterial, part)
+end
+
+local function makeObject(obj, texture)
+	if obj:IsA('MeshPart') then
+		makeHomMesh(obj)
+	elseif obj:IsA('SpecialMesh') then
+		store(originals, obj, specialMeshProperties)
+		pcall(function()
+			obj.MeshId = homMesh
+			obj.TextureId = texture
+		end)
+	elseif obj:IsA('Decal') or obj:IsA('Texture') then
+		store(originals, obj, decalProperties)
+		pcall(function()
+			obj.Texture = texture
+		end)
+	elseif obj:IsA('SurfaceAppearance') then
+		store(originals, obj, surfaceProperties)
+		pcall(function()
+			obj.ColorMap = texture
+		end)
+	elseif obj:IsA('BasePart') then
+		store(originals, obj, partProperties)
+		pcall(applyMaterial, obj)
+	end
+end
+
+local function processPart(part, texture)
+	pcall(makeObject, part, texture)
+
+	for _, child in part:GetChildren() do
+		if child:IsA('SpecialMesh') or child:IsA('Decal') or child:IsA('Texture') or child:IsA('SurfaceAppearance') then
+			pcall(makeObject, child, texture)
 		end
 	end
 end
 
-local function trim(position)
-	local distance = viewRange
-	prune(position, distance)
+local function inView(position)
+	local point = gameCamera:WorldToViewportPoint(position)
+	if point.Z <= 0 then return false end
 
-	while cloneCount >= maxClones and distance > 100 do
-		distance = distance * 0.75
-		prune(position, distance)
-	end
+	local size = gameCamera.ViewportSize
+	return point.X > -80 and point.X < size.X + 80 and point.Y > -80 and point.Y < size.Y + 80
 end
 
-local function makeClone(part)
-	if clones[part] or holder == nil then return end
-	if cloneCount >= maxClones then return end
-	if part:IsA('Terrain') then return end
-
-	local clone
-	if part:IsA('WedgePart') then
-		clone = Instance.new('WedgePart')
-	elseif part:IsA('CornerWedgePart') then
-		clone = Instance.new('CornerWedgePart')
-	else
-		clone = Instance.new('Part')
-		if part:IsA('Part') and part.Shape ~= Enum.PartType.Block then
-			clone.Shape = part.Shape
-		end
-	end
-
-	clone.Anchored = true
-	clone.CanCollide = false
-	clone.CanQuery = false
-	clone.CanTouch = false
-	clone.Size = part.Size
-	clone.CFrame = part.CFrame
-	applyMaterial(clone)
-
-	if part:IsA('MeshPart') or part:FindFirstChildWhichIsA('SpecialMesh') then
-		local mesh = Instance.new('SpecialMesh')
-		mesh.MeshId = homMesh
-		mesh.Parent = clone
-	end
-
-	clone.Parent = holder
-	clones[part] = clone
-	cloneCount = cloneCount + 1
-end
-
-local function applySky(texture)
-	if not sky then
-		sky = Instance.new('Sky')
-		sky.Parent = frame
-	end
-
+local function applySky(sky, texture)
+	store(skyOriginals, sky, skyProperties)
 	sky.CelestialBodiesShown = false
+
 	for _, face in skyFaces do
 		sky[face] = texture
 	end
 end
 
-local function clearSky()
-	if sky then
-		sky:Destroy()
-		sky = nil
+local function restoreSky()
+	for sky, data in skyOriginals do
+		for property, value in data do
+			pcall(function()
+				sky[property] = value
+			end)
+		end
+	end
+
+	table.clear(skyOriginals)
+end
+
+local function scanSky()
+	local texture = getTextureId()
+	local skies = query(lightingService, 'Sky')
+	if not skies then return end
+
+	for index = 1, #skies do
+		pcall(applySky, skies[index], texture)
 	end
 end
 
-local function scan()
-	scanToken = scanToken + 1
-	local token = scanToken
-	local mode = Mode.Value
+local function restore()
+	for obj, data in originals do
+		for property, value in data do
+			pcall(function()
+				obj[property] = value
+			end)
+		end
+	end
+
+	table.clear(originals)
+	restoreSky()
+end
+
+local function rebuild()
 	local position = gameCamera.CFrame.Position
+	camPosition = position
 
-	scanPosition = position
-	trim(position)
+	local parts = query(workspace, 'BasePart')
+	if not parts then return end
 
-	if mode == 'Skybox' or mode == 'Everything' then
-		applySky(getTextureId())
-	else
-		clearSky()
+	local list = {}
+	for index = 1, #parts do
+		local part = parts[index]
+		if not part:IsA('Terrain') and (part.Position - position).Magnitude <= viewRange then
+			table.insert(list, part)
+		end
 	end
 
-	if mode == 'Skybox' then return end
-
-	scanThread = task.spawn(function()
-		if vape.ThreadFix then
-			setthreadidentity(8)
-		end
-
-		local parts = query(workspace, 'BasePart')
-		if not parts then return end
-
-		table.sort(parts, function(a, b)
-			return (a.Position - position).Magnitude < (b.Position - position).Magnitude
-		end)
-
-		for index = 1, #parts do
-			if scanToken ~= token then return end
-
-			local part = parts[index]
-			if (part.Position - position).Magnitude > viewRange then break end
-			if cloneCount >= maxClones then break end
-
-			if not clones[part] then
-				pcall(makeClone, part)
-			end
-
-			if index % 25 == 0 then
-				task.wait()
-			end
-		end
+	table.sort(list, function(a, b)
+		return (a.Position - position).Magnitude < (b.Position - position).Magnitude
 	end)
+
+	candidates = list
+	cursor = 1
 end
 
-local function sync()
-	if not frame then return end
-
-	local alpha = getAlpha()
-	for part, clone in clones do
-		if part.Parent then
-			clone.CFrame = part.CFrame
-			if clone.Size ~= part.Size then
-				clone.Size = part.Size
-			end
-
-			local transparency = alpha + part.LocalTransparencyModifier
-			if clone.Transparency ~= transparency then
-				clone.Transparency = transparency
-			end
-		else
-			removeClone(part)
-		end
+local function looper()
+	if vape.ThreadFix then
+		setthreadidentity(8)
 	end
 
-	if scanPosition and (gameCamera.CFrame.Position - scanPosition).Magnitude > rebuildRange then
-		scan()
+	while HallOfMirrors.Enabled do
+		local position = gameCamera.CFrame.Position
+		if not camPosition or (position - camPosition).Magnitude > rebuildRange then
+			rebuild()
+		end
+
+		if cursor > #candidates then
+			cursor = 1
+		end
+
+		local texture = getTextureId()
+		local checked = 0
+		while cursor <= #candidates and checked < chunkSize do
+			local part = candidates[cursor]
+			cursor = cursor + 1
+			checked = checked + 1
+
+			if not originals[part] and (part.Position - camPosition).Magnitude <= viewRange and inView(part.Position) then
+				pcall(processPart, part, texture)
+			end
+		end
+
+		task.wait(0.1)
 	end
 end
 
 local function stop()
-	scanToken = scanToken + 1
-	if scanThread then
-		if coroutine.status(scanThread) ~= 'dead' then
-			pcall(task.cancel, scanThread)
+	if thread then
+		if coroutine.status(thread) ~= 'dead' then
+			pcall(task.cancel, thread)
 		end
-		scanThread = nil
+		thread = nil
 	end
 
-	table.clear(clones)
-	cloneCount = 0
-	sky = nil
-	holder = nil
-	frame = nil
-	scanPosition = nil
+	candidates = {}
+	cursor = 1
+	camPosition = nil
+	restore()
 end
 
 local function refresh()
@@ -254,43 +296,41 @@ HallOfMirrors = vape.Legit:CreateModule({
 	Name = 'HallOfMirrors',
 	Function = function(callback)
 		if callback then
-			if vape.ThreadFix then
-				setthreadidentity(8)
+			local mode = Mode.Value
+
+			if mode == 'Skybox' or mode == 'Everything' then
+				scanSky()
 			end
-
-			frame = Instance.new('ViewportFrame')
-			frame.Name = 'HallOfMirrors'
-			frame.Ambient = Color3.fromRGB(255, 255, 255)
-			frame.BackgroundTransparency = 1
-			frame.CurrentCamera = gameCamera
-			frame.Size = UDim2.fromScale(1, 1)
-			frame.ZIndex = 0
-			frame.Parent = vape.gui
-			HallOfMirrors:Clean(frame)
-
-			holder = Instance.new('WorldModel')
-			holder.Parent = frame
 
 			HallOfMirrors:Clean(workspace.DescendantAdded:Connect(function(obj)
 				if not HallOfMirrors.Enabled then return end
 				if not obj:IsA('BasePart') then return end
 				if Mode.Value == 'Skybox' then return end
-				if scanPosition and (obj.Position - scanPosition).Magnitude > viewRange then return end
+				if not inView(obj.Position) then return end
 
 				if vape.ThreadFix then
 					setthreadidentity(8)
 				end
 
-				pcall(makeClone, obj)
+				pcall(processPart, obj, getTextureId())
 			end))
 
-			HallOfMirrors:Clean(runService.RenderStepped:Connect(sync))
-			scan()
+			HallOfMirrors:Clean(lightingService.DescendantAdded:Connect(function(obj)
+				if not HallOfMirrors.Enabled then return end
+				if not obj:IsA('Sky') then return end
+				if Mode.Value == 'Meshes' then return end
+
+				pcall(applySky, obj, getTextureId())
+			end))
+
+			if mode ~= 'Skybox' then
+				thread = task.spawn(looper)
+			end
 		else
 			stop()
 		end
 	end,
-	Tooltip = 'Renders the hall of mirrors, ghosting, or unlit effect through a viewport and optionally replaces the skybox.'
+	Tooltip = 'Applies the hall of mirrors, ghosting, or unlit effect to whatever enters your view and optionally replaces the skybox.'
 })
 Mode = HallOfMirrors:CreateDropdown({
 	Name = 'Mode',
