@@ -1,6 +1,8 @@
 local GameTheme
 local Mode
 local SnowMap
+
+local lightingService = cloneref(game:GetService('Lighting'))
 local originals = setmetatable({}, {
 	__mode = 'k'
 })
