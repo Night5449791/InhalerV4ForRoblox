@@ -810,19 +810,19 @@ run(function()
 		pcall(notif, 'Inhaler Announcement', text, 15)
 
 		local success, sendToast = pcall(function()
-			local getAppIdHook = getrenv().require(game:GetService('CorePackages').Workspace.Packages._Workspace.AppCommonLib.AppCommonLib.Release.getNumericalApplicationId)
-			local messageBusHook = getrenv().require(game:GetService('CorePackages').Workspace.Packages._Workspace.MessageBus.MessageBus.MessageBus)
+			local getAppIdHook = getrenv().require(cloneref(game:GetService('CorePackages')).Workspace.Packages._Workspace.AppCommonLib.AppCommonLib.Release.getNumericalApplicationId)
+			local messageBusHook = getrenv().require(cloneref(game:GetService('CorePackages')).Workspace.Packages._Workspace.MessageBus.MessageBus.MessageBus)
 			messageBusHook.getMessageId = function() end
 			hookfunction(getAppIdHook, function()
 				return 0
 			end)
 
-			local localizationService = game:GetService('LocalizationService')
-			local root = game:GetService('CorePackages').Workspace.Packages._Index.NotificationModalsManager
+			local localizationService = cloneref(game:GetService('LocalizationService'))
+			local root = cloneref(game:GetService('CorePackages')).Workspace.Packages._Index.NotificationModalsManager
 			local reactBlox = getrenv().require(root.ReactRoblox)
 			local react = getrenv().require(root.React)
 			local UIBlox = getrenv().require(root.UIBlox)
-			UIBlox.init(getrenv().require(game:GetService('CorePackages').Packages._Index.UIBlox.UIBlox.UIBloxDefaultConfig))
+			UIBlox.init(getrenv().require(cloneref(game:GetService('CorePackages')).Packages._Index.UIBlox.UIBlox.UIBloxDefaultConfig))
 			local toastDialog = UIBlox.App.Dialog.Toast
 			local localization = getrenv().require(root.InExperienceLocales).Localization
 			local localProvider = getrenv().require(root.Localization).LocalizationProvider
@@ -853,7 +853,7 @@ run(function()
 				if not renderGui then
 					local folder = Instance.new('Folder')
 					folder.Name = 'UIBloxToast'
-					folder.Parent = game:GetService('CoreGui')
+					folder.Parent = cloneref(game:GetService('CoreGui'))
 					folder.ChildRemoved:Once(function()
 						folder:Destroy()
 						renderGui = nil

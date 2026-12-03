@@ -5,7 +5,7 @@ if shared.vape then
 end
 
 local vape
-local lplr = game:GetService('Players').LocalPlayer
+local lplr = cloneref(game:GetService('Players')).LocalPlayer
 
 local loadstring = function(...)
 	local res, err = loadstring(...)

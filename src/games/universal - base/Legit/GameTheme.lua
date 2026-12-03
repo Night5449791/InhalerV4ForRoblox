@@ -25,7 +25,10 @@ local Modes = {
 			})
 			particleemitter.Parent = part
 
-			local oldSettings = {lightingService.Ambient, lightingService.EnvironmentDiffuseScale, lightingService.EnvironmentSpecularScale, lightingService.FogEnd}
+			local oldAmbient = lightingService.Ambient
+			local oldDiffuse = lightingService.EnvironmentDiffuseScale
+			local oldSpecular = lightingService.EnvironmentSpecularScale
+			local oldFogEnd = lightingService.FogEnd
 			lightingService.Ambient = Color3.fromRGB(0, 242, 255)
 			lightingService.EnvironmentDiffuseScale = 0
 			lightingService.EnvironmentSpecularScale = 0
@@ -34,14 +37,18 @@ local Modes = {
 			GameTheme:Clean(part)
 			GameTheme:Clean(runService.RenderStepped:Connect(function()
 				if entitylib.isAlive then
-					part.CFrame = CFrame.new(entitylib.character.RootPart.Position)
+					local character = entitylib.character
+					local rootPart = character and character.RootPart
+					if rootPart then
+						part.CFrame = CFrame.new(rootPart.Position)
+					end
 				end
 			end))
 			GameTheme:Clean(function()
-				lightingService.Ambient = oldSettings[1]
-				lightingService.EnvironmentDiffuseScale = oldSettings[2]
-				lightingService.EnvironmentSpecularScale = oldSettings[3]
-				lightingService.FogEnd = oldSettings[4]
+				lightingService.Ambient = oldAmbient
+				lightingService.EnvironmentDiffuseScale = oldDiffuse
+				lightingService.EnvironmentSpecularScale = oldSpecular
+				lightingService.FogEnd = oldFogEnd
 			end)
 		end
 	end

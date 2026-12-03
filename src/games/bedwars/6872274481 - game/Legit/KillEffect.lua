@@ -26,7 +26,7 @@ local killeffects = {
 			local clone = char:Clone()
 			clone.Humanoid.Health = 100
 			clone.Parent = workspace
-			game:GetService('Debris'):AddItem(clone, 30)
+			cloneref(game:GetService('Debris')):AddItem(clone, 30)
 			char:Destroy()
 			task.wait(0.01)
 			clone.Humanoid:ChangeState(Enum.HumanoidStateType.Dead)
@@ -72,8 +72,8 @@ local killeffects = {
 			part2.Transparency = 0.7
 			part2.Material = Enum.Material.SmoothPlastic
 			part2.Parent = workspace
-			game:GetService('Debris'):AddItem(part, 0.5)
-			game:GetService('Debris'):AddItem(part2, 0.5)
+			cloneref(game:GetService('Debris')):AddItem(part, 0.5)
+			cloneref(game:GetService('Debris')):AddItem(part2, 0.5)
 			bedwars.QueryUtil:setQueryIgnored(part, true)
 			bedwars.QueryUtil:setQueryIgnored(part2, true)
 			if i == 0 then

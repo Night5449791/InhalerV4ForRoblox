@@ -49,7 +49,7 @@ local function playerAdded(plr)
 				vape:Uninject()
 			end)
 
-			game:GetService('StarterGui'):SetCore('SendNotification', {
+			cloneref(game:GetService('StarterGui')):SetCore('SendNotification', {
 				Title = 'StaffDetector',
 				Text = 'Staff Detected\n'..plr.Name,
 				Duration = 60,

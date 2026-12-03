@@ -34,7 +34,7 @@ local function staffFunction(plr, checktype)
 		task.spawn(function()
 			vape:Uninject()
 		end)
-		game:GetService('StarterGui'):SetCore('SendNotification', {
+		cloneref(game:GetService('StarterGui')):SetCore('SendNotification', {
 			Title = 'StaffDetector',
 			Text = 'Staff Detected ('..checktype..')\n'..plr.Name..' ('..plr.UserId..')',
 			Duration = 60,

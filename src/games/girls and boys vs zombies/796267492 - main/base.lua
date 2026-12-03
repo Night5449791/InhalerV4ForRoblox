@@ -204,7 +204,7 @@ run(function()
 		canDamage = ok and fn or nil
 	end
 
-	local collectionService = game:GetService('CollectionService')
+	local collectionService = cloneref(game:GetService('CollectionService'))
 
 	local function cast(origin, radius, direction, player, nonStatic)
 		local hit = workspace:Spherecast(origin, radius, direction)
