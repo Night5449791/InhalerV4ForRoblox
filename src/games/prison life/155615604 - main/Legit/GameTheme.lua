@@ -7,24 +7,6 @@ local originals = setmetatable({}, {
 	__mode = 'k'
 })
 local created = {}
-local snowRoots = {
-	Tree = true,
-	TreeFolder = true,
-	Prison_Trees = true,
-	Prison_road = true,
-	City_buildings = true,
-	Town_stores = true
-}
-local snowNames = {
-	leaf = true,
-	trunk = true,
-	Wedge = true,
-	Floor = true,
-	['Smooth Block Model'] = true,
-	Grass = true,
-	Ground = true,
-	Wood = true
-}
 local Modes = {
 	Winter = function()
 		local part = Instance.new('Part')
@@ -70,17 +52,24 @@ local Modes = {
 	end
 }
 
-local function addBulbs(host, colors)
-	for index = 1, 4 do
-		local color = colors[index]
+local function addBulbs(host, colors, count)
+	for index = 1, count do
+		local color = colors[math.random(1, #colors)]
+		local direction = Vector3.new(math.random(-100, 100), math.random(-100, 100), math.random(-100, 100))
+		if direction.Magnitude == 0 then
+			direction = Vector3.new(0, 1, 0)
+		end
+
 		local bulb = Instance.new('Part')
 		bulb.Name = 'Bulb'
+		bulb.Shape = Enum.PartType.Ball
 		bulb.Material = Enum.Material.Neon
 		bulb.Size = Vector3.new(0.75, 0.75, 0.75)
 		bulb.Color = color
+		bulb.Anchored = true
 		bulb.CanCollide = false
 		bulb.CanQuery = false
-		bulb.CFrame = host.CFrame * CFrame.new(math.cos(index * math.pi / 2) * 5, index % 2 == 0 and 2 or -2, math.sin(index * math.pi / 2) * 5)
+		bulb.CFrame = CFrame.new(host.CFrame.Position + direction.Unit * 5)
 
 		local light = Instance.new('PointLight')
 		light.Brightness = 1
@@ -98,40 +87,52 @@ local function applySnowMap()
 	local snowWhite = Color3.fromRGB(245, 245, 255)
 	local colors = {
 		Color3.fromRGB(65, 150, 255),
+		Color3.fromRGB(65, 255, 120),
 		Color3.fromRGB(255, 245, 220),
-		Color3.fromRGB(255, 65, 65),
-		Color3.fromRGB(65, 255, 120)
+		Color3.fromRGB(255, 210, 70),
+		Color3.fromRGB(255, 65, 65)
+	}
+	local snowColors = {
+		[0x27462D] = true,
+		[0x287F47] = true,
+		[0x2C651D] = true,
+		[0x3A7D15] = true,
+		[0x4B974B] = true,
+		[0x506D54] = true,
+		[0x5B9A4C] = true,
+		[0x7C9C6B] = true
 	}
 
 	for _, part in workspace:QueryDescendants('BasePart') do
-		if part.Material ~= Enum.Material.Plastic and part.Material ~= Enum.Material.Snow then
-			local node = part
-			while node.Parent and node.Parent ~= workspace do
-				node = node.Parent
-			end
+		if part.Material ~= Enum.Material.Snow then
+			local color = part.Color
+			local material = part.Material
+			local key = math.floor(color.R * 255) * 65536 + math.floor(color.G * 255) * 256 + math.floor(color.B * 255)
+			local snow = snowColors[key] and (material == Enum.Material.Grass or material == Enum.Material.SmoothPlastic or material == Enum.Material.Wood)
 
-			local root = node.Name
-			if snowRoots[root] and (snowNames[part.Name] or (part.Name == 'Part' and (root == 'Tree' or root == 'TreeFolder' or root == 'Prison_Trees'))) then
-				local color = part.Color
+			if snow then
 				originals[part] = {
 					Color = color,
 					Material = part.Material
 				}
 
 				part.Material = Enum.Material.Snow
-				part.Color = color.G > color.R and color.G > color.B and snowGreen or snowWhite
+				part.Color = part.Name == 'leaf' or (part.Name == 'Part' and (part:FindFirstAncestor('Tree') or part:FindFirstAncestor('Prison_Trees'))) and snowGreen or snowWhite
 			end
 		end
 	end
 
-	for _, container in {workspace.Tree, workspace.TreeFolder, workspace.Prison_Trees} do
-		if container then
-			for _, tree in container:GetChildren() do
-				if tree:IsA('Model') then
-					local host = tree:FindFirstChild('Part') or tree:FindFirstChild('leaf')
-					if host and host:IsA('BasePart') then
-						addBulbs(host, colors)
-					end
+	for _, tree in workspace:QueryDescendants('Model') do
+		if tree.Name == 'tree_big_snow' or tree.Name == 'tree_med_snow' or tree.Name == 'criminalTree' then
+			for _, leaf in tree:GetChildren() do
+				if leaf.Name == 'leaf' and leaf:IsA('BasePart') and math.random(1, 3) == 1 then
+					addBulbs(leaf, colors, 3)
+				end
+			end
+		elseif tree.Name == 'Tree' or tree.Name == 'Prison_Trees' then
+			for _, part in tree:GetChildren() do
+				if part:IsA('BasePart') and (part.Material == Enum.Material.Grass or part.Material == Enum.Material.Snow) then
+					addBulbs(part, colors, 4)
 				end
 			end
 		end
