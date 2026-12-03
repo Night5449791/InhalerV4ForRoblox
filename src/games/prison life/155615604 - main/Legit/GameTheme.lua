@@ -117,7 +117,7 @@ local function applySnowMap()
 				}
 
 				part.Material = Enum.Material.Snow
-				part.Color = part.Name == 'leaf' or (part.Name == 'Part' and (part:FindFirstAncestor('Tree') or part:FindFirstAncestor('Prison_Trees'))) and snowGreen or snowWhite
+				part.Color = (part.Name == 'leaf' or (part.Name == 'Part' and (part:FindFirstAncestor('Tree') or part:FindFirstAncestor('Prison_Trees')))) and snowGreen or snowWhite
 			end
 		end
 	end
