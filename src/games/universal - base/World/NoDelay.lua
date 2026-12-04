@@ -1,63 +1,49 @@
 local NoDelay
 local Target
-local decoy
 local boundRoot
+local repTarget
 local oldPart
 local oldRef
 local sethidden = getgenv().sethiddenproperty
 local gethidden = getgenv().gethiddenproperty
 local instanceHandle = getgenv().InstanceHandle
 
-local function startDesync()
-	local character = entitylib.character
-	local root = character and character.RootPart
-	if not root or typeof(sethidden) ~= 'function' then return end
+local function clearDesync()
+	if boundRoot and typeof(sethidden) == 'function' then
+		pcall(sethidden, boundRoot, 'PhysicsRepRootPart', oldPart or boundRoot)
 
-	decoy = Instance.new('Part')
-	decoy.Name = 'NoDelayRepRoot'
-	decoy.Archivable = false
-	decoy.Anchored = true
-	decoy.CanCollide = false
-	decoy.CanQuery = false
-	decoy.CanTouch = false
-	decoy.Transparency = 1
-	decoy.Size = Vector3.new(0.1, 0.1, 0.1)
-	decoy.CFrame = root.CFrame
-	decoy.Parent = workspace
-
-	boundRoot = root
-
-	local ok, value = pcall(gethidden, root, 'PhysicsRepRootPart')
-	oldPart = ok and value or nil
-	ok, value = pcall(gethidden, root, 'PhysicsRepRootRef')
-	oldRef = ok and value or nil
-
-	pcall(sethidden, root, 'PhysicsRepRootPart', decoy)
-
-	if typeof(instanceHandle) == 'table' and typeof(instanceHandle.new) == 'function' then
-		pcall(sethidden, root, 'PhysicsRepRootRef', instanceHandle.new(decoy))
-	end
-end
-
-local function stopDesync()
-	if decoy then
-		local root = boundRoot
-
-		if root and typeof(sethidden) == 'function' then
-			pcall(sethidden, root, 'PhysicsRepRootPart', oldPart or root)
-
-			if typeof(instanceHandle) == 'table' and typeof(instanceHandle.new) == 'function' then
-				pcall(sethidden, root, 'PhysicsRepRootRef', oldRef or instanceHandle.new(root))
-			end
+		if typeof(instanceHandle) == 'table' and typeof(instanceHandle.new) == 'function' then
+			pcall(sethidden, boundRoot, 'PhysicsRepRootRef', oldRef or instanceHandle.new(boundRoot))
 		end
-
-		decoy:Destroy()
-		decoy = nil
 	end
 
+	boundRoot = nil
+	repTarget = nil
 	oldPart = nil
 	oldRef = nil
-	boundRoot = nil
+end
+
+local function applyDesync(root, target)
+	if not root or not target or not target.RootPart or typeof(sethidden) ~= 'function' then return end
+
+	if boundRoot ~= root then
+		clearDesync()
+		boundRoot = root
+
+		local ok, value = pcall(gethidden, root, 'PhysicsRepRootPart')
+		oldPart = ok and value or nil
+		ok, value = pcall(gethidden, root, 'PhysicsRepRootRef')
+		oldRef = ok and value or nil
+	end
+
+	if repTarget ~= target.RootPart then
+		repTarget = target.RootPart
+		pcall(sethidden, root, 'PhysicsRepRootPart', repTarget)
+
+		if typeof(instanceHandle) == 'table' and typeof(instanceHandle.new) == 'function' then
+			pcall(sethidden, root, 'PhysicsRepRootRef', instanceHandle.new(repTarget))
+		end
+	end
 end
 
 local function getTargetList()
@@ -100,26 +86,25 @@ NoDelay = vape.Categories.World:CreateModule({
 				local root = character and character.RootPart
 
 				if boundRoot and root ~= boundRoot then
-					stopDesync()
-				end
-
-				if root and not decoy then
-					startDesync()
+					clearDesync()
 				end
 
 				if root then
 					local target = getTarget()
 
 					if target then
+						applyDesync(root, target)
 						root.CFrame = target.RootPart.CFrame
 						root.AssemblyLinearVelocity = Vector3.zero
+					elseif boundRoot then
+						clearDesync()
 					end
 				end
 
 				task.wait()
 			until not NoDelay.Enabled
 		else
-			stopDesync()
+			clearDesync()
 		end
 	end,
 	Tooltip = 'no delay tp to one selected player'
