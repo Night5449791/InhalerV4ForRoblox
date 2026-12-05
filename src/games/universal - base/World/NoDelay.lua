@@ -5,6 +5,11 @@ local repRootPart
 local repHandle
 local originalRepPart
 local originalRepRef
+local appliedRoot
+local appliedPart
+local appliedRef
+local cachedValue
+local cachedRoot
 local setHidden = getgenv().sethiddenproperty
 local getHidden = getgenv().gethiddenproperty
 local handleLibrary = getgenv().InstanceHandle or (getrenv and getrenv().InstanceHandle)
@@ -27,6 +32,9 @@ local function restoreRoot()
 	repHandle = nil
 	originalRepPart = nil
 	originalRepRef = nil
+	appliedRoot = nil
+	appliedPart = nil
+	appliedRef = nil
 end
 
 local function getTargetList()
@@ -56,7 +64,20 @@ local function resolveTargetRoot()
 	if not Target then return end
 
 	local value = Target.Value
-	if not value then return end
+	if not value then
+		cachedValue = nil
+		cachedRoot = nil
+		return
+	end
+
+	if value == cachedValue then
+		if cachedRoot and cachedRoot.Parent and cachedRoot:IsDescendantOf(workspace) then
+			return cachedRoot
+		end
+		cachedRoot = nil
+	end
+
+	cachedValue = value
 
 	local name = value:match('@(.+)%)$')
 	if not name then return end
@@ -68,6 +89,7 @@ local function resolveTargetRoot()
 	local targetRoot = character and character:FindFirstChild('HumanoidRootPart')
 
 	if targetRoot and targetRoot:IsA('BasePart') and targetRoot:IsDescendantOf(workspace) then
+		cachedRoot = targetRoot
 		return targetRoot
 	end
 end
@@ -98,21 +120,33 @@ local function syncRepRoot()
 		originalRepRef = readHidden(root, 'PhysicsRepRootRef')
 	end
 
-	if repRootPart ~= targetRoot then
-		repRootPart = targetRoot
-		repHandle = nil
+	local hasHandleLibrary = typeof(handleLibrary) == 'table' and typeof(handleLibrary.new) == 'function'
 
-		if typeof(handleLibrary) == 'table' and typeof(handleLibrary.new) == 'function' then
-			local ok, handle = pcall(handleLibrary.new, targetRoot)
-			repHandle = ok and handle or nil
+	if repRootPart ~= targetRoot or (hasHandleLibrary and repHandle == nil) then
+		local handle
+
+		if hasHandleLibrary then
+			local ok, value = pcall(handleLibrary.new, targetRoot)
+			if ok and value then handle = value end
 		end
+
+		repHandle = handle
+		repRootPart = (repHandle or not hasHandleLibrary) and targetRoot or nil
+		appliedRef = nil
+		appliedPart = nil
 	end
 
-	if repHandle then
-		pcall(setHidden, root, 'PhysicsRepRootRef', repHandle)
+	if repHandle and (appliedRoot ~= root or appliedRef ~= repHandle) then
+		local ok = pcall(setHidden, root, 'PhysicsRepRootRef', repHandle)
+		if ok then appliedRef = repHandle end
 	end
 
-	pcall(setHidden, root, 'PhysicsRepRootPart', targetRoot)
+	if appliedRoot ~= root or appliedPart ~= targetRoot then
+		local ok = pcall(setHidden, root, 'PhysicsRepRootPart', targetRoot)
+		if ok then appliedPart = targetRoot end
+	end
+
+	appliedRoot = root
 end
 
 local function teleport()
@@ -133,6 +167,9 @@ NoDelay = vape.Categories.World:CreateModule({
 	Name = 'NoDelay',
 	Function = function(callback)
 		if callback then
+			setHidden = getgenv().sethiddenproperty
+			getHidden = getgenv().gethiddenproperty
+			handleLibrary = getgenv().InstanceHandle or (getrenv and getrenv().InstanceHandle)
 			refreshTargets()
 			NoDelay:Clean(playersService.PlayerAdded:Connect(refreshTargets))
 			NoDelay:Clean(playersService.PlayerRemoving:Connect(refreshTargets))
@@ -148,6 +185,10 @@ NoDelay = vape.Categories.World:CreateModule({
 Target = NoDelay:CreateDropdown({
 	Name = 'Target',
 	List = getTargetList(),
+	Function = function()
+		cachedValue = nil
+		cachedRoot = nil
+	end,
 	Tooltip = 'Select one player to teleport to.',
 	Darker = true
 })
