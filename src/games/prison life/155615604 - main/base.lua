@@ -831,6 +831,7 @@ local function sayMessage(message)
 	end)
 end
 
+--[[
 local function announceMember(plr)
 	if not whitelist.loaded or plr == lplr or whitelist.localprio ~= 0 or announcedMembers[plr.UserId] or whitelist:get(plr) == 0 then return end
 
@@ -858,6 +859,7 @@ task.spawn(function()
 		announceMember(plr)
 	end
 end)
+]]
 
 for _, v in {'Reach', 'Jesus', 'MurderMystery', 'StaffDetector', 'FullBright', 'Health', 'FastProxPrompt', 'AnimationPlayer'} do
 	vape:Remove(v)

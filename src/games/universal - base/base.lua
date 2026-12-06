@@ -549,13 +549,14 @@ run(function()
 			if cprio > self.localprio then
 				self:sendMessage('using', true)
 			end
-
+			--[[
 			if self.localprio == 0 then
 				olduninject = vape.Uninject
 				vape.Uninject = function()
 					notif('Inhaler', 'No escaping the private members :)', 10)
 				end
 			end
+			]]
 		end
 	end
 
