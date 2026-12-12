@@ -1,5 +1,7 @@
 local NoDelay
+local Following
 local Target
+local WheelTP
 local rootPart
 local repRootPart
 local repHandle
@@ -194,6 +196,112 @@ local function teleport()
 	root.AssemblyLinearVelocity = Vector3.zero
 end
 
+local wheelParts = {}
+local wheelFolder
+local wheelScanTime = 0
+local wheelAppliedRoot
+local wheelOriginals = {}
+
+local function applyWheelRep(part, root)
+	if typeof(setHidden) ~= 'function' then return end
+
+	local original = wheelOriginals[part]
+	if not original then
+		original = {
+			Part = readHidden(part, 'PhysicsRepRootPart'),
+			Ref = readHidden(part, 'PhysicsRepRootRef')
+		}
+		wheelOriginals[part] = original
+	end
+
+	pcall(setHidden, part, 'PhysicsRepRootPart', root)
+
+	if typeof(handleLibrary) == 'table' and typeof(handleLibrary.new) == 'function' then
+		local ok, ref = pcall(handleLibrary.new, root)
+		if ok and ref then
+			pcall(setHidden, part, 'PhysicsRepRootRef', ref)
+		end
+	end
+end
+
+local function restoreWheels()
+	for part, original in wheelOriginals do
+		if part.Parent and typeof(setHidden) == 'function' then
+			pcall(setHidden, part, 'PhysicsRepRootPart', original.Part)
+			pcall(setHidden, part, 'PhysicsRepRootRef', original.Ref)
+		end
+	end
+
+	table.clear(wheelOriginals)
+	table.clear(wheelParts)
+	wheelFolder = nil
+	wheelAppliedRoot = nil
+	wheelScanTime = 0
+end
+
+local function scanWheels(root)
+	wheelScanTime = os.clock() + 1
+
+	local container = workspace:FindFirstChild('CarContainer')
+	if not container then return end
+
+	local nearest, nearestDistance
+
+	for _, car in container:GetChildren() do
+		if car:IsA('Model') then
+			local wheels = car:FindFirstChild('Wheels')
+			if wheels then
+				local distance = (car:GetPivot().Position - root.Position).Magnitude
+				if not nearestDistance or distance < nearestDistance then
+					nearest, nearestDistance = wheels, distance
+				end
+			end
+		end
+	end
+
+	table.clear(wheelParts)
+	if nearest then
+		for _, part in nearest:GetDescendants() do
+			if part:IsA('BasePart') then
+				wheelParts[#wheelParts + 1] = part
+			end
+		end
+	end
+
+	wheelFolder = nearest
+	wheelAppliedRoot = nil
+end
+
+local function teleportWheels()
+	if not WheelTP.Enabled or not NoDelay.Enabled or not entitylib or not entitylib.isAlive then return end
+
+	local character = entitylib.character
+	local root = character and character.RootPart
+	if not root or not root.Parent then
+		if wheelFolder then restoreWheels() end
+		return
+	end
+
+	if os.clock() >= wheelScanTime or not (wheelFolder and wheelFolder.Parent) then
+		scanWheels(root)
+	end
+
+	if wheelAppliedRoot ~= root then
+		for _, part in wheelParts do
+			applyWheelRep(part, root)
+		end
+
+		wheelAppliedRoot = root
+	end
+
+	for _, part in wheelParts do
+		if part.Parent then
+			part.CFrame = root.CFrame
+			part.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
+end
+
 NoDelay = vape.Categories.World:CreateModule({
 	Name = 'NoDelay',
 	Function = function(callback)
@@ -207,14 +315,20 @@ NoDelay = vape.Categories.World:CreateModule({
 			NoDelay:Clean(playersService.PlayerAdded:Connect(refreshTargets))
 			NoDelay:Clean(playersService.PlayerRemoving:Connect(refreshTargets))
 			NoDelay:Clean(runService.Stepped:Connect(syncRepRoot))
+			NoDelay:Clean(runService.Heartbeat:Connect(teleportWheels))
 			NoDelay:Clean(runService.PreSimulation:Connect(teleport))
 			NoDelay:Clean(runService.RenderStepped:Connect(teleport))
 		else
 			restorePlatformStand()
 			restoreRoot()
+			restoreWheels()
 		end
 	end,
 	Tooltip = 'no delay tp to one selected player'
+})
+Following = NoDelay:CreateToggle({
+	Name = 'Following',
+	Tooltip = 'follows someone without a delay'
 })
 Target = NoDelay:CreateDropdown({
 	Name = 'Target',
@@ -225,4 +339,13 @@ Target = NoDelay:CreateDropdown({
 	end,
 	Tooltip = 'Select one player to teleport to.',
 	Darker = true
+})
+WheelTP = NoDelay:CreateToggle({
+	Name = 'Wheels',
+	Function = function(callback)
+		if not callback then
+			restoreWheels()
+		end
+	end,
+	Tooltip = 'tp wheels to ur rootpart'
 })

@@ -1,4 +1,5 @@
 local NoDelay
+local Following
 local Target
 local rootPart
 local repRootPart
@@ -62,6 +63,7 @@ end
 
 local function resolveTargetRoot()
 	if not Target then return end
+	if not Following or not Following.Enabled then return end
 
 	local value = Target.Value
 	if not value then
@@ -182,6 +184,16 @@ NoDelay = vape.Categories.World:CreateModule({
 	end,
 	Tooltip = 'no delay tp to one selected player'
 })
+Following = NoDelay:CreateToggle({
+	Name = 'Following',
+	Default = true,
+	Tooltip = 'follows someone without a delay',
+	Function = function(callback)
+		if Target then
+			Target.Object.Visible = callback
+		end
+	end
+})
 Target = NoDelay:CreateDropdown({
 	Name = 'Target',
 	List = getTargetList(),
@@ -192,3 +204,4 @@ Target = NoDelay:CreateDropdown({
 	Tooltip = 'Select one player to teleport to.',
 	Darker = true
 })
+Target.Object.Visible = Following.Enabled
