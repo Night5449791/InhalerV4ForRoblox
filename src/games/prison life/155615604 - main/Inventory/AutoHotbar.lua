@@ -3,7 +3,14 @@ local SortList = {}
 
 local function DoSorting()
 	table.sort(pl.SwitchTable, function(a, b)
-		return (SortList[a.Tool.name] or 999 + a.Slot) < (SortList[b.Tool.name] or 999 + b.Slot)
+		local prio1 = SortList[a.Tool.name] or 999
+		local prio2 = SortList[b.Tool.name] or 999
+
+		if prio1 == prio2 then
+			return a.Tool.name < b.Tool.name
+		end
+
+		return prio1 < prio2
 	end)
 
 	task.spawn(pl.SwitchUpdate)
@@ -32,7 +39,7 @@ AutoHotbar = vape.Categories.Inventory:CreateModule({
 			end
 		end
 	end,
-	Tooltip = 'Automatically sort hotbar entries'
+	Tooltip = 'Automatically arranges hotbar to your liking.'
 })
 AutoHotbar:CreateTextList({
 	Name = 'Sort Order',

@@ -14,5 +14,5 @@ Rejoin = vape.Categories.Utility:CreateModule({
 			end
 		end
 	end,
-	Tooltip = 'Rejoins the server'
+	Tooltip = 'Rejoins the current server.'
 })

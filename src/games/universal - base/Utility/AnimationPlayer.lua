@@ -64,7 +64,7 @@ AnimationPlayer = vape.Categories.Utility:CreateModule({
 			end
 		end
 	end,
-	Tooltip = 'Plays a specific animation of your choosing at a certain speed'
+	Tooltip = 'Plays a specific animation of your choosing at a certain speed.'
 })
 IDBox = AnimationPlayer:CreateTextBox({
 	Name = 'Animation',

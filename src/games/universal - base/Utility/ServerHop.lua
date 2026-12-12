@@ -9,7 +9,7 @@ ServerHop = vape.Categories.Utility:CreateModule({
 			serverHop(nil, Sort.Value)
 		end
 	end,
-	Tooltip = 'Teleports into a unique server'
+	Tooltip = 'Teleports into another server.'
 })
 Sort = ServerHop:CreateDropdown({
 	Name = 'Sort',

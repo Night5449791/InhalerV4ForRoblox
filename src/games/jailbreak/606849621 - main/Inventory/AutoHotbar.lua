@@ -31,7 +31,7 @@ AutoHotbar = vape.Categories.Inventory:CreateModule({
 			task.spawn(DoSorting)
 		end
 	end,
-	Tooltip = 'Automatically sort hotbar entries'
+	Tooltip = 'Automatically arranges hotbar to your liking.'
 })
 
 for _, team in {'Prisoner', 'Police'} do

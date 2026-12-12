@@ -1,15 +1,20 @@
 local AutoPickup
 local AutoPickOnDied
+local Range
 local items = {}
 local PickupList = {}
 local died = false
 local pickupGunCF = CFrame.new(816, 98, 2225)
 
 local function AddPickup(pickup)
-	if pickup:IsA('Model') and pickup.Name ~= 'Model' and pickup:GetAttribute('ToolName') then
+	local isGiver = pickup.Parent == workspace.Prison_ITEMS.giver
+
+	if pickup:IsA('Model') and pickup.Name ~= 'Model' and pickup.Name ~= 'TouchGiver' and (pickup:GetAttribute('ToolName') or isGiver) then
 		table.insert(items, {
 			pickup,
-			pickup.Name == 'TouchGiver'
+			pickup:FindFirstChildWhichIsA('BasePart', true),
+			isGiver and pickup.Name or pickup:GetAttribute('ToolName'),
+			isGiver
 		})
 	end
 end
@@ -122,7 +127,7 @@ AutoPickup = vape.Categories.Inventory:CreateModule({
 				task.spawn(AddPickup, pickup)
 			end
 
-			for _, pickup in workspace:QueryDescendants('Model > .TouchGiver') do
+			for _, pickup in workspace.Prison_ITEMS.giver:GetChildren() do
 				task.spawn(AddPickup, pickup)
 			end
 
@@ -148,17 +153,23 @@ AutoPickup = vape.Categories.Inventory:CreateModule({
 
 					if backpack then
 						for _, pickup in items do
-							if pickup[1].PrimaryPart and (pickup[1].PrimaryPart.Position - localpos).Magnitude < 12 then
-								local tool = pickup[1]:GetAttribute('ToolName')
-								if hasTool(tool, backpack) then
+							local part = pickup[2] or pickup[1].PrimaryPart
+							if part and (part.Position - localpos).Magnitude < Range.Value then
+								if hasTool(pickup[3], backpack) then
 									continue
 								end
 
-								if pickup[2] and not table.find(PickupList[lplr.Team == teams.Guards and 'Guard' or (lplr.Team == teams.Criminals and 'Criminal' or 'Prisoner')].ListEnabled, tool) then
+								if pickup[4] and (not table.find(PickupList[lplr.Team == teams.Guards and 'Guard' or (lplr.Team == teams.Criminals and 'Criminal' or 'Prisoner')].ListEnabled, pickup[3])) then
 									continue
 								end
 
-								replicatedStorage.Remotes.GiverPressed:FireServer(pickup[1])
+								if pickup[4] then
+									task.spawn(function()
+										replicatedStorage.Remotes.InteractWithItem:InvokeServer(part)
+									end)
+								else
+									replicatedStorage.Remotes.GiverPressed:FireServer(pickup[1])
+								end
 							end
 						end
 					end
@@ -177,6 +188,16 @@ AutoPickup = vape.Categories.Inventory:CreateModule({
 		end
 	end,
 	Tooltip = 'Automatically grab item pickups'
+})
+
+Range = AutoPickup:CreateSlider({
+	Name = 'Range',
+	Min = 1,
+	Max = 10,
+	Default = 10,
+	Suffix = function(val)
+		return val == 1 and 'stud' or 'studs'
+	end
 })
 
 AutoPickOnDied = AutoPickup:CreateToggle({

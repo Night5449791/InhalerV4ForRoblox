@@ -304,13 +304,13 @@ run(function()
 	local roactCheck = replicatedStorage['rbxts_include']['node_modules']['@rbxts']:FindFirstChild('roact')
 	skywars = setmetatable({
 		CameraUtil = require(lplr.PlayerScripts.TS.util['camera-util']).CameraUtil,
-		FireOrigin = debug.getupvalue(ControllerTable.ProjectileController.chargeBow, 11).ORIGIN_OFFSET,
-		Gravity = debug.getupvalue(ControllerTable.ProjectileController.chargeBow, 13).WORLD_ACCELERATION.Y,
+		FireOrigin = debug.getupvalue(ControllerTable.ProjectileController.chargeBow, 4).ORIGIN_OFFSET,
+		Gravity = debug.getupvalue(ControllerTable.ProjectileController.chargeBow, 14).WORLD_ACCELERATION.Y,
 		ItemMeta = debug.getupvalue(ControllerTable.HotbarController.getSword, 1),
 		Remotes = debug.getupvalue(ControllerTable.MeleeController.strikeDesktop, 6),
 		Roact = require(roactCheck and roactCheck.src or replicatedStorage['rbxts_include']['node_modules']['@rbxts'].ReactLua['node_modules']['@jsdotlua']['roact-compat']),
 		Store = require(lplr.PlayerScripts.TS.ui.rodux['global-store']).GlobalStore,
-		Shop = require(replicatedStorage.TS.game.shop['game-shop']).Shops
+		Shop = require(replicatedStorage.TS.game.shop['game-shop'])
 	}, {
 		__index = function(self, ind)
 			rawset(self, ind, ControllerTable[ind])

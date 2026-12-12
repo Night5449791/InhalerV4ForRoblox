@@ -1,4 +1,5 @@
 local AutoArmor
+local Range
 local pickups = {}
 
 AutoArmor = vape.Categories.Inventory:CreateModule({
@@ -23,7 +24,7 @@ AutoArmor = vape.Categories.Inventory:CreateModule({
 					local localpos = entitylib.character.RootPart.Position
 
 					for _, pickup in pickups do
-						if (pickup:GetPivot().Position - localpos).Magnitude < 10 and gamepasses[pickup:GetAttribute('RequiredGamepass')] and AutoArmor.Enabled then
+						if (pickup:GetPivot().Position - localpos).Magnitude < Range.Value and gamepasses[pickup:GetAttribute('RequiredGamepass')] and AutoArmor.Enabled then
 							if pickup.Name == 'Light Vest' and gamepasses[lplr.Team == teams.Criminals and 'Mafia' or 'Riot Police'] then
 								continue
 							end
@@ -40,4 +41,13 @@ AutoArmor = vape.Categories.Inventory:CreateModule({
 		end
 	end,
 	Tooltip = 'Automatically equip armor from the wall.'
+})
+Range = AutoArmor:CreateSlider({
+	Name = 'Range',
+	Min = 1,
+	Max = 10,
+	Default = 10,
+	Suffix = function(val)
+		return val == 1 and 'stud' or 'studs'
+	end
 })

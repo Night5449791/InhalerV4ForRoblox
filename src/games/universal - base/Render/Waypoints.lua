@@ -38,7 +38,7 @@ Waypoints = vape.Categories.Render:CreateModule({
 			WaypointFolder:ClearAllChildren()
 		end
 	end,
-	Tooltip = 'Mark certain spots with a visual indicator'
+	Tooltip = 'Mark certain spots with a visual indicator.'
 })
 FontOption = Waypoints:CreateFont({
 	Name = 'Font',

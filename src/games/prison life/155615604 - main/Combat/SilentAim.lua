@@ -318,7 +318,7 @@ run(function()
 		end,
 		Tooltip = 'Ignore teams that are toggled'
 	})
-	for _, team in {'Criminals', 'Inmates', 'Guards'} do
+	for _, team in {'Criminals', 'Inmates', 'Guards', 'Hostile', 'Trespassing'} do
 		toggles[team] = SilentAim:CreateToggle({
 			Name = 'Ignore '..team,
 			Function = function(callback)

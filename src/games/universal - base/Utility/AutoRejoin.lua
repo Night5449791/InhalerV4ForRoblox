@@ -14,7 +14,7 @@ AutoRejoin = vape.Categories.Utility:CreateModule({
 			end))
 		end
 	end,
-	Tooltip = 'Automatically rejoins into a new server if you get disconnected / kicked'
+	Tooltip = 'Automatically rejoins into a new server if you get disconnected / kicked.'
 })
 Sort = AutoRejoin:CreateDropdown({
 	Name = 'Sort',

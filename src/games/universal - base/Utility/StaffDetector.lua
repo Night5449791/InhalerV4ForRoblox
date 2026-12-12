@@ -119,7 +119,7 @@ StaffDetector = vape.Categories.Utility:CreateModule({
 			end
 		end
 	end,
-	Tooltip = 'Detects people with a staff rank ingame'
+	Tooltip = 'Detects people with a staff rank ingame.'
 })
 Mode = StaffDetector:CreateDropdown({
 	Name = 'Mode',

@@ -72,7 +72,7 @@ PlayerModel = vape.Categories.Render:CreateModule({
 			table.clear(models)
 		end
 	end,
-	Tooltip = 'Change the player models to a Mesh'
+	Tooltip = 'Change player models into a specified MeshId.'
 })
 Mode = PlayerModel:CreateDropdown({
 	Name = 'Mode',

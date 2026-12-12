@@ -53,7 +53,7 @@ FastProxPrompt = vape.Categories.World:CreateModule({
 			table.clear(modified)
 		end
 	end,
-	Tooltip = 'Allow you to adjust the HoldDuration time of a ProximityPrompt'
+	Tooltip = 'Allow you to adjust the HoldDuration time of a ProximityPrompt.'
 })
 Mode = FastProxPrompt:CreateDropdown({
 	Name = 'Mode',
