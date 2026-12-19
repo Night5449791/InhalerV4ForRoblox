@@ -42,7 +42,7 @@ ArrestRange = AutoArrest:CreateSlider({
 	Name = 'Range',
 	Min = 5,
 	Max = 30,
-	Default = 12,
+	Default = 6,
 	Suffix = function(val)
 		return val == 1 and 'stud' or 'studs'
 	end,
