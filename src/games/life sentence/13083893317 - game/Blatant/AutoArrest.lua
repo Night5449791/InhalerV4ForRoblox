@@ -1,6 +1,4 @@
 local AutoArrest
-local ArrestRange
-local ArrestDelay
 
 AutoArrest = vape.Categories.Blatant:CreateModule({
 	Name = 'AutoArrest',
@@ -10,7 +8,7 @@ AutoArrest = vape.Categories.Blatant:CreateModule({
 				local root = sentence.root(lplr)
 
 				if root and sentence.isCop(lplr) then
-					local range = ArrestRange.Value
+					local range = 6
 					local origin = root.Position
 
 					for _, plr in playersService:GetPlayers() do
@@ -27,7 +25,7 @@ AutoArrest = vape.Categories.Blatant:CreateModule({
 						pcall(prompt.InputHoldBegin, prompt)
 						task.wait()
 						pcall(prompt.InputHoldEnd, prompt)
-						task.wait(ArrestDelay.Value)
+						task.wait(0.1)
 						break
 					end
 				end
@@ -37,24 +35,4 @@ AutoArrest = vape.Categories.Blatant:CreateModule({
 		end
 	end,
 	Tooltip = 'Arrests downed enemies in range through their own arrest prompt'
-})
-ArrestRange = AutoArrest:CreateSlider({
-	Name = 'Range',
-	Min = 5,
-	Max = 30,
-	Default = 6,
-	Suffix = function(val)
-		return val == 1 and 'stud' or 'studs'
-	end,
-	Tooltip = 'Keep it close, the server still rejects arrests made from too far away'
-})
-ArrestDelay = AutoArrest:CreateSlider({
-	Name = 'Arrest delay',
-	Min = 0.1,
-	Max = 2,
-	Decimal = 10,
-	Default = 0.3,
-	Suffix = function(val)
-		return 's'
-	end
 })
