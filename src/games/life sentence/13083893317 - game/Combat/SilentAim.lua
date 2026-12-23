@@ -269,7 +269,7 @@ run(function()
 			end
 
 			if callback then
-				if Method.Value == 'TaskScheduler' then
+				if Method.Value == 'Event' or Method.Value == 'TaskScheduler' or Method.Value == 'Raycast' then
 					local old
 					SilentAim:Clean(runService.PostSimulation:Connect(function()
 						local entity, targetPart = getTarget(gameCamera.CFrame.Position)
@@ -414,7 +414,7 @@ run(function()
 	})
 	Method = SilentAim:CreateDropdown({
 		Name = 'Method',
-		List = {'Raycast'},
+		List = {'Event'},
 		Function = function(val)
 			if SilentAim.Enabled then
 				SilentAim:Toggle()
@@ -422,10 +422,10 @@ run(function()
 			end
 
 			RayMethod.Object.Visible = val == 'Raycast'
-			IgnoredScripts.Object.Visible = val ~= 'TaskScheduler'
-			SchedulerPriority.Object.Visible = val == 'TaskScheduler'
+			IgnoredScripts.Object.Visible = val ~= 'TaskScheduler' and val ~= 'Event'
+			SchedulerPriority.Object.Visible = val == 'TaskScheduler' or val == 'Event'
 		end,
-		Tooltip = 'FindPartOnRay* - Deprecated methods of raycasting used in old games\nRaycast - The modern raycast method\n*PointToRay - Method to generate a ray from a screen position\nRay - Used in old games'
+		Tooltip = 'Event - Adjusts the camera on PostSimulation without hooking raycasts'
 	})
 	RayMethod = SilentAim:CreateDropdown({
 		Name = 'Raycast Type',
