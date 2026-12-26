@@ -2,6 +2,7 @@ local modified = {}
 local overlapCheck = OverlapParams.new()
 local whitelist = {
 	BarbedWire = true,
+	BarbedWireClient = true,
 	Part = true,
 	Lavatouch = true,
 	Light = true,

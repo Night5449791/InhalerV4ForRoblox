@@ -3,6 +3,7 @@ local InstantDirection
 local BoatAnywhere
 local ModifySpeed
 local Value
+local BoatValue
 local Boat
 local old, oldboat, oldboatc
 
@@ -50,7 +51,7 @@ VehicleModifications = vape.Categories.Blatant:CreateModule({
 				if Boat.Enabled then
 					oldboat = hookfunction(jb.Boat.UpdatePhysics, function(...)
 						local self = ...
-						self.SpringAccelp *= math.max(Value.Value / 10, 1)
+						self.SpringAccelp *= math.max(BoatValue.Value / 10, 1)
 						return oldboat(...)
 					end)
 				end
@@ -105,27 +106,41 @@ ModifySpeed = VehicleModifications:CreateToggle({
 
 		Value.Object.Visible = callback
 		Boat.Object.Visible = callback
+		BoatValue.Object.Visible = callback and Boat.Enabled
 	end,
 	Tooltip = 'Adjust the local engine level of the vehicle.'
 })
 Value = VehicleModifications:CreateSlider({
 	Name = 'Speed',
 	Min = 0,
-	Max = 30,
-	Default = 30,
+	Max = 20,
+	Default = 20,
 	Visible = false,
 	Darker = true
 })
 Boat = VehicleModifications:CreateToggle({
 	Name = 'Modify Boats',
 	Default = true,
-	Function = function()
+	Function = function(callback)
 		if VehicleModifications.Enabled then
 			VehicleModifications:Toggle()
 			VehicleModifications:Toggle()
+		end
+
+		if BoatValue then
+			BoatValue.Object.Visible = callback and ModifySpeed.Enabled
 		end
 	end,
 	Tooltip = 'Allow you to adjust the speed of boats',
 	Visible = false,
 	Darker = true
+})
+BoatValue = VehicleModifications:CreateSlider({
+	Name = 'Boat Speed',
+	Min = 0,
+	Max = 18,
+	Default = 18,
+	Visible = false,
+	Darker = true,
+	Visible = false
 })

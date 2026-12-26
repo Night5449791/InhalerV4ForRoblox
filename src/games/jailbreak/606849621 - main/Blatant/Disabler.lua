@@ -5,13 +5,20 @@ local state = false
 
 local function AddGlider(glider)
 	if not glider then return end
-	for _, v in glider:QueryDescendants('BasePart') do
-		v.Transparency = 1
+
+	for _, part in glider:QueryDescendants('BasePart') do
+		part.Transparency = 1
 	end
 
-	Disabler:Clean(glider.DescendantAdded:Connect(function(v)
-		if v:IsA('BasePart') then
-			v.Transparency = 1
+	for _, light in glider:QueryDescendants('PointLight') do
+		light.Enabled = false
+	end
+
+	Disabler:Clean(glider.DescendantAdded:Connect(function(obj)
+		if obj:IsA('BasePart') then
+			obj.Transparency = 1
+		elseif obj:IsA('PointLight') then
+			obj.Enabled = false
 		end
 	end))
 end
@@ -42,31 +49,39 @@ Disabler = vape.Categories.Blatant:CreateModule({
 	Name = 'Disabler',
 	Function = function(callback)
 		if callback then
-			local cd = os.clock()
-			local extraCd = os.clock()
-
 			if Speed.Enabled then
+				local disabled = false
 				getInCallback = function()
 					jb:FireServer('GliderStop')
 				end
 
-				Disabler:Clean(entitylib.Events.LocalAdded:Connect(LocalAdded))
-				if entitylib.isAlive then
-					task.spawn(LocalAdded, entitylib.character)
-				end
+				Disabler:Clean(lplr:GetAttributeChangedSignal('DealershipGetawayCutscene'):Connect(function()
+					disabled = lplr:GetAttribute('DealershipGetawayCutscene')
+					if disabled then
+						getInCallback()
+					end
+				end))
 
-				task.spawn(function()
+				Disabler:Clean(entitylib.Events.LocalAdded:Connect(LocalAdded))
+				Disabler:Clean(task.spawn(function()
 					repeat
-						if entitylib.isAlive and not (entitylib.character.Sit or lplr.Character:FindFirstChild('Glider')) then
+						if entitylib.isAlive and not (entitylib.character.Sit or lplr.Character:FindFirstChild('Glider') or disabled) then
 							jb:FireServer('Glider')
 						end
 
 						task.wait(0.1)
-					until not (Disabler.Enabled and Speed.Enabled)
-				end)
+					until false
+				end))
+
+				if entitylib.isAlive then
+					task.spawn(LocalAdded, entitylib.character)
+				end
 			end
 
 			if FlyDis.Enabled then
+				local cd = os.clock()
+				local extraCd = os.clock()
+
 				repeat
 					if entitylib.isAlive then
 						local newState = cd > os.clock() or vape.Modules.Fly.Enabled

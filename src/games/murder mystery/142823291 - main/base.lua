@@ -29,6 +29,10 @@ local function getTool()
 	return lplr.Character and lplr.Character:FindFirstChildWhichIsA('Tool')
 end
 
+local function notif(...)
+	return vape:CreateNotification(...)
+end
+
 run(function()
 	mm = {
 		WeaponService = require(replicatedStorage.ClientServices.WeaponService)

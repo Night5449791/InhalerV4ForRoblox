@@ -5,17 +5,17 @@ NPCGodmode = vape.Categories.Blatant:CreateModule({
 	Name = 'NPCGodmode',
 	Function = function(callback)
 		if callback then
-			old = hookfunction(jb.GunController._attemptShoot, function(...)
+			old = hookfunction(jb.GunController.Shoot, function(...)
 				local self = ...
 				if self.SimulateLocal then
-					return
+					return true
 				end
 
 				return old(...)
 			end)
 		else
 			if old then
-				restorefunction(jb.GunController._attemptShoot)
+				restorefunction(jb.GunController.Shoot)
 				old = nil
 			end
 		end

@@ -38,7 +38,7 @@ local function Added(entity)
 
 		Threads[entity] = task.spawn(function()
 			if entity.Player and entity.SpawnTime > os.clock() then
-				task.wait(0.5)
+				entity.Player.CharacterAppearanceLoaded:Wait()
 			end
 
 			entity.Character.Archivable = true

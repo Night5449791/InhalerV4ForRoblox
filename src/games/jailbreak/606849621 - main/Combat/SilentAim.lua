@@ -50,12 +50,10 @@ local function getTarget(origin, limit, attackcheck)
 end
 
 local function Hook(...)
-	local item = ...
-
-	if item.Local then
-		OriginScanner:UpdateIgnore(item.BulletEmitter.IgnoreList)
-		shootTimer = os.clock() + 0.1
-		local entity, targetPart, origin = getTarget(item.Tip.CFrame, (item.Config.BulletSpeed or 1000) * item.BulletEmitter.LifeSpan)
+	local self = ...
+	if self.Local then
+		OriginScanner:UpdateIgnore(self.BulletEmitter.IgnoreList)
+		local entity, targetPart, origin = getTarget(self.Tip.CFrame, (self.Config.BulletSpeed or 1000) * self.BulletEmitter.LifeSpan)
 
 		if entity then
 			local oldTip
@@ -68,9 +66,9 @@ local function Hook(...)
 					local newOrigin, hit = OriginScanner:Scan(entitylib.character.RootPart.Position, targetPart.Position, ray.Position + ray.Normal * 0.01, targetPart, entity)
 
 					if newOrigin then
-						oldTip = item.Tip.CFrame
+						oldTip = self.Tip.CFrame
 						origin = CFrame.lookAt(newOrigin, targetPart.Position)
-						item.Tip.CFrame = origin
+						self.Tip.CFrame = origin
 
 						if hit then
 							local part = Instance.new('Part')
@@ -97,17 +95,17 @@ local function Hook(...)
 			ProjectileRaycast.FilterDescendantsInstances = {gameCamera, entity.Character, workspace.Vehicles}
 			ProjectileRaycast.CollisionGroup = entity.RootPart.CollisionGroup
 
-			local trajectory = oldBulletFire and aimSpot or prediction.SolveTrajectory(origin.Position, item.Config.BulletSpeed or 1000, math.abs(item.BulletEmitter.GravityVector.Y), targetPart.Position, entity.RootPart.AssemblyLinearVelocity, workspace.Gravity, entity.HipHeight, nil, ProjectileRaycast)
+			local trajectory = TracerHook:IsEnabled('GunModifications') and aimSpot or prediction.SolveTrajectory(origin.Position, self.Config.BulletSpeed or 1000, math.abs(self.BulletEmitter.GravityVector.Y), targetPart.Position, entity.RootPart.AssemblyLinearVelocity, workspace.Gravity, entity.HipHeight, nil, ProjectileRaycast)
 			if trajectory then
 				targetinfo.Targets[entity] = os.clock() + 1
-				item.TipDirection = CFrame.lookAt(origin.Position, trajectory).LookVector
+				self.TipDirection = CFrame.lookAt(origin.Position, trajectory).LookVector
 				aimTimer = os.clock() + 0.3
 				aimVec = aimSpot
 			end
 
 			if oldTip then
 				local call = table.pack(old(...))
-				item.Tip.CFrame = oldTip
+				self.Tip.CFrame = oldTip
 				return unpack(call, 1, call.n)
 			end
 		end
@@ -117,15 +115,14 @@ local function Hook(...)
 end
 
 local function HookPlasma(...)
-	local item = ...
-
-	if item.Local then
+	local self = ...
+	if self.Local then
 		shootTimer = os.clock() + 0.1
-		local entity, targetPart, origin = getTarget(item.Tip.CFrame, item.Config.Range)
+		local entity, targetPart, origin = getTarget(self.Tip.CFrame, self.Config.Range)
 
 		if entity then
 			targetinfo.Targets[entity] = os.clock() + 1
-			item.TipDirection = CFrame.lookAt(origin.Position, targetPart.Position).LookVector
+			self.TipDirection = CFrame.lookAt(origin.Position, targetPart.Position).LookVector
 			aimTimer = os.clock() + 0.3
 			aimVec = targetPart.Position
 		end

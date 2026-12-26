@@ -4,7 +4,7 @@ local Mode
 local IgnoredScripts
 local Range
 local HitChance
-local HeadshotChance
+local PredictionTime
 local AutoFire
 local CircleColor
 local CircleTransparency
@@ -28,7 +28,7 @@ local function getTarget(origin, obj)
 		return
 	end
 
-	local targetPart = (rand.NextNumber(rand, 0, 100) < (AutoFire.Enabled and 100 or HeadshotChance.Value)) and 'Head' or 'RootPart'
+	local targetPart = 'RootPart'
 	local entity = entitylib['Entity'..Mode.Value]({
 		Range = Range.Value,
 		Wallcheck = Target.Walls.Enabled and (obj or true) or nil,
@@ -45,6 +45,44 @@ local function getTarget(origin, obj)
 	return entity, entity and entity[targetPart], origin
 end
 
+local function predictTime(targetPos, velo, playerGravity, playerHeight, params, estTime)
+	local p = velo.X
+	local q = velo.Y
+	local r = velo.Z
+	local origq = q
+	local playerY = targetPos.Y
+
+	for i = 1, 2 do
+		if q > 0 then
+			local fallTime = q / playerGravity
+
+			if estTime > fallTime then
+				estTime -= fallTime
+				playerY += (q * q) / (playerGravity * 2)
+				q = 0
+			else
+				playerY += (q - (.5 * playerGravity) * estTime) * estTime
+				q = 0
+				break
+			end
+		else
+			q -= (.5 * playerGravity) * estTime
+			local ray = workspace.Raycast(workspace, Vector3.new(targetPos.X, playerY, targetPos.Z), Vector3.new(p, (q * estTime) - playerHeight, r), params)
+			if ray then
+				playerY = ray.Position.Y + playerHeight
+				q = 0
+			else
+				playerY += q * estTime
+				q = 0
+			end
+
+			break
+		end
+	end
+
+	return Vector3.new(targetPos.X, playerY, targetPos.Z) + Vector3.new(p, 0, r) * estTime
+end
+
 local function Hook(...)
 	if debug.info(4, 's'):find('Gun') then
 		local origin = nil
@@ -58,7 +96,7 @@ local function Hook(...)
 			ProjectileRaycast.CollisionGroup = targetPart.CollisionGroup
 			ProjectileRaycast.FilterDescendantsInstances = {entity.Character, gameCamera}
 			local oldray = ...
-			local newray = Ray.new(oldray.Origin, CFrame.lookAt(oldray.Origin, targetPart.Position + targetPart.Velocity * 0.1).LookVector * oldray.Direction.Magnitude)
+			local newray = Ray.new(oldray.Origin, CFrame.lookAt(oldray.Origin, predictTime(targetPart.Position, targetPart.AssemblyLinearVelocity, workspace.Gravity, entity.HipHeight, ProjectileRaycast, PredictionTime.Value)).LookVector * oldray.Direction.Magnitude)
 
 			debug.setstack(2, 2, newray)
 			return old(newray)
@@ -101,7 +139,7 @@ SilentAim = vape.Categories.Combat:CreateModule({
 				local entity = entitylib['Entity'..Mode.Value]({
 					Range = Range.Value,
 					Wallcheck = Target.Walls.Enabled or nil,
-					Part = 'Head',
+					Part = 'RootPart',
 					Origin = origin,
 					Players = Target.Players.Enabled,
 					NPCs = Target.NPCs.Enabled
@@ -158,12 +196,15 @@ HitChance = SilentAim:CreateSlider({
 	Default = 100,
 	Suffix = '%'
 })
-HeadshotChance = SilentAim:CreateSlider({
-	Name = 'Headshot Chance',
+PredictionTime = SilentAim:CreateSlider({
+	Name = 'Prediction Time',
 	Min = 0,
-	Max = 100,
-	Default = 65,
-	Suffix = '%'
+	Max = 1,
+	Default = 0.15,
+	Decimal = 100,
+	Suffix = function(val)
+		return val == 1 and 'second' or 'seconds'
+	end
 })
 AutoFire = SilentAim:CreateToggle({
 	Name = 'AutoFire'

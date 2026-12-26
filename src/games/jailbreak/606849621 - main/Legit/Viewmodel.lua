@@ -41,6 +41,13 @@ Viewmodel = vape.Legit:CreateModule({
 	Name = 'Viewmodel',
 	Function = function(callback)
 		if callback then
+			TracerHook:Add('Viewmodel', function(...)
+				local self = ...
+				if self.Local and self.IgnoreLocalPlayer then
+					shootTimer = os.clock() + 0.3
+				end
+			end, 1)
+
 			Viewmodel:Clean(jb.ItemSystemController.OnLocalItemEquipped:Connect(function(item)
 				task.spawn(ToolAdded, item.Model)
 			end))
@@ -80,6 +87,8 @@ Viewmodel = vape.Legit:CreateModule({
 				end
 			end))
 		else
+			TracerHook:Remove('Viewmodel')
+
 			if old then
 				for _, inst in old:QueryDescendants('BasePart, Texture, Decal') do
 					inst.LocalTransparencyModifier = 0

@@ -1,7 +1,7 @@
 local component = {
 	Index = 0,
 	Type = 'Dropdown',
-	Value = props.List[1] or 'None'
+	Value = props.Default or props.List[1] or 'None'
 }
 
 local dropdown = Instance.new('TextButton')

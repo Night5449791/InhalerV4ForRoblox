@@ -44,6 +44,7 @@ local aimTimer, shootTimer, aimVec = os.clock(), os.clock()
 local arrestCooldown = os.clock()
 local tempTargets = {}
 local gamepasses = {}
+local vtool
 local flatMask = Vector3.new(1, 0, 1)
 
 local function checkPoint(pos, params)

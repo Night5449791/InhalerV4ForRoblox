@@ -50,16 +50,32 @@ local prediction = vape.Libraries.prediction
 local targetinfo = vape.Libraries.targetinfo
 local sessioninfo = vape.Libraries.sessioninfo
 local getfontbounds = vape.Libraries.getfontbounds
+local getvapeasset = vape.Libraries.getvapeasset
 local vm = loadstring(downloadFile('InhalerV4/libraries/vm.lua'), 'vm')()
 
 local jb = {}
 local Spring = {}
+local TracerHook = {Hooks = {}}
 local InfNitro = {Enabled = false}
 local LazerGodmode = {Enabled = false}
 local InvTracker = {Inventories = {}, Connections = {}}
 local oldBulletFire
 local aimTimer, shootTimer, aimVec = os.clock(), os.clock()
 local getInCallback
+local vtool
+
+local function addBlur(parent)
+	local blur = Instance.new('ImageLabel')
+	blur.Name = 'Blur'
+	blur.Size = UDim2.new(1, 89, 1, 52)
+	blur.Position = UDim2.fromOffset(-48, -31)
+	blur.BackgroundTransparency = 1
+	blur.Image = getvapeasset('InhalerV4/assets/new/blur.png')
+	blur.ScaleType = Enum.ScaleType.Slice
+	blur.SliceCenter = Rect.new(52, 31, 261, 502)
+	blur.Parent = parent
+	return blur
+end
 
 local function getTableSize(dict)
 	local size = 0
@@ -104,7 +120,7 @@ local function isIllegal(entity, teamCheck)
 
 	if entity.Player and entity.Player.Team == teams.Prisoner then
 		for tool in InvTracker.Inventories[entity.Player] do
-			if tool ~= 'Donut' then
+			if tool ~= 'Donut' and tool ~= 'Megaphone' then
 				return true
 			end
 		end
@@ -684,6 +700,7 @@ run(function()
 		PlasmaController = require(replicatedStorage.Game.Item.PlasmaGun),
 		PlayerUtils = require(replicatedStorage.Game.PlayerUtils),
 		PuzzleFlow = require(replicatedStorage.Game.Robbery.PuzzleFlow),
+		RobberyConsts = require(replicatedStorage.Robbery.RobberyConsts),
 		TeamChooseController = require(replicatedStorage.TeamSelect.TeamChooseUI),
 		Turret = require(replicatedStorage.Turret2.Turret),
 		UI = require(replicatedStorage.Module.UI),
@@ -912,6 +929,58 @@ run(function()
 		end
 
 		return self.Position
+	end
+end)
+
+run(function()
+	local function Hook(...)
+		for _, v in TracerHook.Hooks do
+			if v[2](...) then return end
+		end
+
+		return oldBulletFire(...)
+	end
+
+	function TracerHook:Add(key, val, priority)
+		table.insert(self.Hooks, {key, val, priority or 0})
+		table.sort(self.Hooks, function(a, b)
+			return a[3] < b[3]
+		end)
+
+		if not oldBulletFire then
+			oldBulletFire = hookfunction(jb.BulletEmitter.Emit, function(...)
+				return Hook(...)
+			end)
+		end
+	end
+
+	function TracerHook:IsEnabled(key)
+		for _, v in self.Hooks do
+			if v[1] == key then
+				return true
+			end
+		end
+
+		return false
+	end
+
+	function TracerHook:Remove(key)
+		for i, v in self.Hooks do
+			if v[1] == key then
+				table.remove(self.Hooks, i)
+				break
+			end
+		end
+
+		if oldBulletFire and not next(self.Hooks) then
+			if restorefunction then
+				restorefunction(jb.BulletEmitter.Emit)
+			else
+				hookfunction(jb.BulletEmitter.Emit, oldBulletFire)
+			end
+
+			oldBulletFire = nil
+		end
 	end
 end)
 

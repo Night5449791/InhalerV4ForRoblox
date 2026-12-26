@@ -4,11 +4,13 @@ local Spread
 local Automatic
 local EquipTime
 local VehicleWallbang
+local Headshot
 local FireRate
 local DoubleTap
 local Drop
+local AutoSwitch
 local Hitscan
-local oldequip, olddecrement, oldreload
+local oldhit, oldequip, olddecrement, oldreload
 local olddata = {}
 local lastShot = os.clock()
 local shootAndReload
@@ -45,6 +47,18 @@ local function FireRateHook(...)
 			else
 				task.delay(0.25, doBypass)
 			end
+		elseif AutoSwitch.Enabled and self.IsReloading then
+			task.defer(function()
+				for _, item in InvTracker.Inventories[lplr] do
+					if item:GetAttribute('AmmoCurrent') and (item:GetAttribute('AmmoCurrentLocal') or 1) > 0 then
+						local found = jb.InventoryItemBinder:Get(item)
+						if found then
+							found:AttemptSelect()
+							break
+						end
+					end
+				end
+			end)
 		end
 	end
 
@@ -121,20 +135,30 @@ GunModifications = vape.Categories.Blatant:CreateModule({
 	Function = function(callback)
 		if callback then
 			if Hitscan.Enabled then
-				oldBulletFire = hookfunction(jb.BulletEmitter.Emit, function(...)
+				TracerHook:Add('GunModifications', function(...)
 					local self = ...
 					if self.Local then
 						local res = table.pack(oldBulletFire(...))
 						self.LastUpdate = tick() - self.LifeSpan
 						self:Update()
-						return unpack(res, 1, res.n)
+						return true
+					end
+				end, 3)
+			end
+
+			if Headshot.Enabled then
+				oldhit = hookfunction(jb.GunController.BulletEmitterOnLocalHitPlayer, function(...)
+					local hum = select(2, ...)
+					local shotData = select(15, ...)
+					if playersService:GetPlayerFromCharacter(hum.Parent) == nil then
+						shotData.isHeadshot = true
 					end
 
-					return oldBulletFire(...)
+					return oldhit(...)
 				end)
 			end
 
-			if FireRate.Enabled then
+			if FireRate.Enabled or AutoSwitch.Enabled then
 				olddecrement = hookfunction(jb.GunController.DecrementAmmo, function(...)
 					return FireRateHook(...)
 				end)
@@ -161,9 +185,11 @@ GunModifications = vape.Categories.Blatant:CreateModule({
 				task.spawn(ModifyGun, equipped)
 			end
 		else
-			if oldBulletFire then
-				restorefunction(jb.BulletEmitter.Emit)
-				oldBulletFire = nil
+			TracerHook:Remove('GunModifications')
+
+			if oldhit then
+				restorefunction(jb.GunController.BulletEmitterOnLocalHitPlayer)
+				oldhit = nil
 			end
 
 			if oldequip then
@@ -219,6 +245,16 @@ VehicleWallbang = GunModifications:CreateToggle({
 	Function = ApplyMods,
 	Tooltip = 'Allow you to shoot through vehicles.'
 })
+Headshot = GunModifications:CreateToggle({
+	Name = 'Always Headshot',
+	Function = function()
+		if GunModifications.Enabled then
+			GunModifications:Toggle()
+			GunModifications:Toggle()
+		end
+	end,
+	Tooltip = 'Force headshot damage when hitting any body part with NPC\'s'
+})
 FireRate = GunModifications:CreateToggle({
 	Name = 'Fire Rate',
 	Function = function(callback)
@@ -245,6 +281,16 @@ Drop = GunModifications:CreateToggle({
 		end
 	end,
 	Tooltip = 'Automatically drop the weapon after running out of bullets, use AutoPickup with this.'
+})
+AutoSwitch = GunModifications:CreateToggle({
+	Name = 'Auto Switch',
+	Function = function(callback)
+		if GunModifications.Enabled then
+			GunModifications:Toggle()
+			GunModifications:Toggle()
+		end
+	end,
+	Tooltip = 'Automatically switch to another weapon after running out of bullets.'
 })
 Hitscan = GunModifications:CreateToggle({
 	Name = 'Hitscan Bullets',

@@ -1,13 +1,14 @@
 local Search
 local List
+local TagList
 local Color
 local FillTransparency
 local Reference = {}
 local Folder = Instance.new('Folder')
 Folder.Parent = vape.holder
 
-local function Add(obj)
-	if not table.find(List.ListEnabled, obj.Name) then return end
+local function Add(obj, tag)
+	if not (tag or table.find(List.ListEnabled, obj.Name)) then return end
 	if obj:IsA('BasePart') or obj:IsA('Model') then
 		local size = obj:IsA('Model') and obj:GetExtentsSize() or obj.Size
 		local box = Instance.new('BoxHandleAdornment')
@@ -37,6 +38,25 @@ Search = vape.Categories.Render:CreateModule({
 			for _, obj in workspace:QueryDescendants('BasePart, Model') do
 				Add(obj)
 			end
+
+			if #TagList.ListEnabled > 0 then
+				for _, tag in TagList.ListEnabled do
+					Search:Clean(collectionService:GetInstanceAddedSignal(tag):Connect(function(obj)
+						Add(obj, true)
+					end))
+
+					Search:Clean(collectionService:GetInstanceRemovedSignal(tag):Connect(function(obj)
+						if Reference[obj] then
+							Reference[obj]:Destroy()
+							Reference[obj] = nil
+						end
+					end))
+
+					for _, obj in collectionService:GetTagged(tag) do
+						Add(obj, true)
+					end
+				end
+			end
 		else
 			Folder:ClearAllChildren()
 			table.clear(Reference)
@@ -46,6 +66,15 @@ Search = vape.Categories.Render:CreateModule({
 })
 List = Search:CreateTextList({
 	Name = 'Parts',
+	Function = function()
+		if Search.Enabled then
+			Search:Toggle()
+			Search:Toggle()
+		end
+	end
+})
+TagList = Search:CreateTextList({
+	Name = 'Tags',
 	Function = function()
 		if Search.Enabled then
 			Search:Toggle()
